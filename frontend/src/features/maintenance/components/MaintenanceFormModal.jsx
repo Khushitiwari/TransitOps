@@ -22,7 +22,7 @@ export default function MaintenanceFormModal({
 }) {
   const isEdit = Boolean(record);
 
-  const { register, handleSubmit, reset, setValue, formState: { errors } } = useForm({
+  const { register, handleSubmit, reset, formState: { errors } } = useForm({
     resolver: zodResolver(schema),
     defaultValues: { vehicleId: '', type: 'Scheduled Service', description: '', cost: 0 },
   });
