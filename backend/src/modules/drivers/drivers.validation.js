@@ -1,0 +1,34 @@
+import { z } from 'zod';
+import { DRIVER_STATUS } from '../../utils/constants.js';
+
+const driverStatusEnum = z.enum([
+  DRIVER_STATUS.AVAILABLE,
+  DRIVER_STATUS.ON_TRIP,
+  DRIVER_STATUS.OFF_DUTY,
+  DRIVER_STATUS.SUSPENDED,
+]);
+
+const createDriverSchema = z.object({
+  name: z.string().min(1),
+  licenseNumber: z.string().min(1),
+  licenseCategory: z.string().min(1),
+  licenseExpiryDate: z.coerce.date(),
+  contactNumber: z.string().min(1),
+  safetyScore: z.number().int().min(0).max(100).optional(),
+  status: driverStatusEnum.optional(),
+});
+
+const updateDriverSchema = createDriverSchema.partial();
+
+const updateDriverStatusSchema = z.object({
+  status: driverStatusEnum,
+  safetyScore: z.number().int().min(0).max(100).optional(),
+});
+
+const driverQuerySchema = z.object({
+  status: driverStatusEnum.optional(),
+  page: z.string().optional(),
+  limit: z.string().optional(),
+});
+
+export { createDriverSchema, updateDriverSchema, updateDriverStatusSchema, driverQuerySchema };

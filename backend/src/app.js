@@ -1,0 +1,40 @@
+import express from 'express';
+import cors from 'cors';
+import env from './config/env.js';
+import errorHandler from './middlewares/errorHandler.js';
+import authRoutes from './modules/auth/auth.routes.js';
+import vehiclesRoutes from './modules/vehicles/vehicles.routes.js';
+import driversRoutes from './modules/drivers/drivers.routes.js';
+import tripsRoutes from './modules/trips/trips.routes.js';
+import maintenanceRoutes from './modules/maintenance/maintenance.routes.js';
+import fuelRoutes from './modules/fuel/fuel.routes.js';
+import expensesRoutes from './modules/expenses/expenses.routes.js';
+import dashboardRoutes from './modules/dashboard/dashboard.routes.js';
+import reportsRoutes from './modules/reports/reports.routes.js';
+
+const app = express();
+
+app.use(cors({ origin: env.corsOrigin, credentials: true }));
+app.use(express.json());
+
+app.get('/health', (_req, res) => {
+  res.json({ success: true, message: 'TransitOps API is running' });
+});
+
+app.use('/api/auth', authRoutes);
+app.use('/api/vehicles', vehiclesRoutes);
+app.use('/api/drivers', driversRoutes);
+app.use('/api/trips', tripsRoutes);
+app.use('/api/maintenance', maintenanceRoutes);
+app.use('/api/fuel', fuelRoutes);
+app.use('/api/expenses', expensesRoutes);
+app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/reports', reportsRoutes);
+
+app.use((_req, res) => {
+  res.status(404).json({ success: false, message: 'Route not found' });
+});
+
+app.use(errorHandler);
+
+export default app;

@@ -1,0 +1,225 @@
+import { VEHICLE_STATUS,
+  DRIVER_STATUS,
+  TRIP_STATUS, } from '../../utils/constants.js';
+import { isLicenseExpired } from '../drivers/drivers.service.js';
+import { parsePagination, buildPaginationMeta } from '../../utils/pagination.js';
+import prisma from '../../config/db.js';
+import ApiError from '../../utils/ApiError.js';
+
+const validateVehicleForTrip = (vehicle) => {
+  if (!vehicle) throw new ApiError(404, 'Vehicle not found');
+  if (vehicle.status !== VEHICLE_STATUS.AVAILABLE) {
+    throw new ApiError(422, 'Vehicle not available');
+  }
+};
+
+const validateDriverForTrip = (driver) => {
+  if (!driver) throw new ApiError(404, 'Driver not found');
+  if (driver.status !== DRIVER_STATUS.AVAILABLE) {
+    throw new ApiError(422, 'Driver not available');
+  }
+  if (isLicenseExpired(driver.licenseExpiryDate)) {
+    throw new ApiError(422, 'Driver license expired');
+  }
+};
+
+const validateCargoWeight = (cargoWeight, maxLoadCapacity) => {
+  if (cargoWeight > maxLoadCapacity) {
+    throw new ApiError(
+      422,
+      `Cargo weight (${cargoWeight} kg) exceeds vehicle capacity (${maxLoadCapacity} kg)`
+    );
+  }
+};
+
+const createTrip = async (data, createdById) => {
+  const vehicle = await prisma.vehicle.findUnique({ where: { id: data.vehicleId } });
+  const driver = await prisma.driver.findUnique({ where: { id: data.driverId } });
+
+  validateVehicleForTrip(vehicle);
+  validateDriverForTrip(driver);
+  validateCargoWeight(data.cargoWeight, vehicle.maxLoadCapacity);
+
+  return prisma.trip.create({
+    data: {
+      ...data,
+      status: TRIP_STATUS.DRAFT,
+      createdById,
+    },
+    include: {
+      vehicle: { select: { id: true, name: true, registrationNumber: true } },
+      driver: { select: { id: true, name: true, licenseNumber: true } },
+    },
+  });
+};
+
+const dispatchTrip = async (tripId) => {
+  return prisma.$transaction(async (tx) => {
+    const trip = await tx.trip.findUnique({ where: { id: tripId } });
+    if (!trip) throw new ApiError(404, 'Trip not found');
+    if (trip.status !== TRIP_STATUS.DRAFT) {
+      throw new ApiError(422, 'Only DRAFT trips can be dispatched');
+    }
+
+    // Re-check availability inside transaction to avoid race conditions
+    const vehicle = await tx.vehicle.findUnique({ where: { id: trip.vehicleId } });
+    const driver = await tx.driver.findUnique({ where: { id: trip.driverId } });
+
+    validateVehicleForTrip(vehicle);
+    validateDriverForTrip(driver);
+
+    await tx.vehicle.update({
+      where: { id: trip.vehicleId },
+      data: { status: VEHICLE_STATUS.ON_TRIP },
+    });
+
+    await tx.driver.update({
+      where: { id: trip.driverId },
+      data: { status: DRIVER_STATUS.ON_TRIP },
+    });
+
+    return tx.trip.update({
+      where: { id: tripId },
+      data: { status: TRIP_STATUS.DISPATCHED, dispatchedAt: new Date() },
+      include: {
+        vehicle: { select: { id: true, name: true, registrationNumber: true, status: true } },
+        driver: { select: { id: true, name: true, status: true } },
+      },
+    });
+  });
+};
+
+const completeTrip = async (tripId, { finalOdometer, fuelConsumed }) => {
+  return prisma.$transaction(async (tx) => {
+    const trip = await tx.trip.findUnique({
+      where: { id: tripId },
+      include: { vehicle: true },
+    });
+    if (!trip) throw new ApiError(404, 'Trip not found');
+    if (trip.status !== TRIP_STATUS.DISPATCHED) {
+      throw new ApiError(422, 'Only DISPATCHED trips can be completed');
+    }
+
+    const previousOdometer = trip.vehicle.odometer;
+    if (finalOdometer < previousOdometer) {
+      throw new ApiError(422, 'Final odometer cannot be less than current odometer');
+    }
+
+    const actualDistance = finalOdometer - previousOdometer;
+
+    await tx.vehicle.update({
+      where: { id: trip.vehicleId },
+      data: { odometer: finalOdometer, status: VEHICLE_STATUS.AVAILABLE },
+    });
+
+    await tx.driver.update({
+      where: { id: trip.driverId },
+      data: { status: DRIVER_STATUS.AVAILABLE },
+    });
+
+    const updatedTrip = await tx.trip.update({
+      where: { id: tripId },
+      data: {
+        status: TRIP_STATUS.COMPLETED,
+        completedAt: new Date(),
+        actualDistance,
+        fuelConsumed,
+      },
+      include: {
+        vehicle: { select: { id: true, name: true, odometer: true, status: true } },
+        driver: { select: { id: true, name: true, status: true } },
+      },
+    });
+
+    if (fuelConsumed > 0) {
+      await tx.fuelLog.create({
+        data: {
+          vehicleId: trip.vehicleId,
+          tripId: trip.id,
+          liters: fuelConsumed,
+          cost: 0,
+          date: new Date(),
+        },
+      });
+    }
+
+    return updatedTrip;
+  });
+};
+
+const cancelTrip = async (tripId) => {
+  return prisma.$transaction(async (tx) => {
+    const trip = await tx.trip.findUnique({ where: { id: tripId } });
+    if (!trip) throw new ApiError(404, 'Trip not found');
+
+    if (trip.status !== TRIP_STATUS.DRAFT && trip.status !== TRIP_STATUS.DISPATCHED) {
+      throw new ApiError(422, 'Only DRAFT or DISPATCHED trips can be cancelled');
+    }
+
+    if (trip.status === TRIP_STATUS.DISPATCHED) {
+      await tx.vehicle.update({
+        where: { id: trip.vehicleId },
+        data: { status: VEHICLE_STATUS.AVAILABLE },
+      });
+      await tx.driver.update({
+        where: { id: trip.driverId },
+        data: { status: DRIVER_STATUS.AVAILABLE },
+      });
+    }
+
+    return tx.trip.update({
+      where: { id: tripId },
+      data: { status: TRIP_STATUS.CANCELLED, cancelledAt: new Date() },
+      include: {
+        vehicle: { select: { id: true, name: true, status: true } },
+        driver: { select: { id: true, name: true, status: true } },
+      },
+    });
+  });
+};
+
+const getTrips = async (filters, pagination) => {
+  const where = {};
+  if (filters.status) where.status = filters.status;
+  if (filters.vehicleId) where.vehicleId = filters.vehicleId;
+  if (filters.driverId) where.driverId = filters.driverId;
+  if (filters.startDate || filters.endDate) {
+    where.createdAt = {};
+    if (filters.startDate) where.createdAt.gte = filters.startDate;
+    if (filters.endDate) where.createdAt.lte = filters.endDate;
+  }
+
+  const { page, limit, skip } = pagination;
+
+  const [trips, total] = await Promise.all([
+    prisma.trip.findMany({
+      where,
+      skip,
+      take: limit,
+      orderBy: { createdAt: 'desc' },
+      include: {
+        vehicle: { select: { id: true, name: true, registrationNumber: true } },
+        driver: { select: { id: true, name: true } },
+        createdBy: { select: { id: true, name: true } },
+      },
+    }),
+    prisma.trip.count({ where }),
+  ]);
+
+  return { trips, meta: buildPaginationMeta(total, page, limit) };
+};
+
+const getTripById = async (id) => {
+  const trip = await prisma.trip.findUnique({
+    where: { id },
+    include: {
+      vehicle: true,
+      driver: true,
+      createdBy: { select: { id: true, name: true, email: true } },
+    },
+  });
+  if (!trip) throw new ApiError(404, 'Trip not found');
+  return trip;
+};
+
+export { createTrip, dispatchTrip, completeTrip, cancelTrip, getTrips, getTripById };
