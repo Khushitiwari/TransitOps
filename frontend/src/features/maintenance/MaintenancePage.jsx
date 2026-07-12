@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Wrench } from 'lucide-react';
 import PageHeader from '../../components/layout/PageHeader.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
@@ -25,13 +26,25 @@ const columns = [
 ];
 
 export default function MaintenancePage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const prefillVehicleId = searchParams.get('vehicleId');
+
   const canCreate = useCan('maintenance', 'create');
-  const canClose = useCan('maintenance', 'close');
+  const canEdit = useCan('maintenance', 'edit');
   const viewOnly = useIsViewOnly('maintenance');
   const { logs, vehicles, loading, createLog, closeLog } = useMaintenance();
   const [formOpen, setFormOpen] = useState(false);
   const [closeTarget, setCloseTarget] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [initialVehicleId, setInitialVehicleId] = useState('');
+
+  useEffect(() => {
+    if (prefillVehicleId && canCreate) {
+      setInitialVehicleId(prefillVehicleId);
+      setFormOpen(true);
+      setSearchParams({}, { replace: true });
+    }
+  }, [prefillVehicleId, canCreate, setSearchParams]);
 
   const handleCreate = async (data) => {
     setSaving(true);
@@ -43,6 +56,11 @@ export default function MaintenancePage() {
     } finally {
       setSaving(false);
     }
+  };
+
+  const closeForm = () => {
+    setFormOpen(false);
+    setInitialVehicleId('');
   };
 
   return (
@@ -62,8 +80,8 @@ export default function MaintenancePage() {
               <td className="px-4 py-3">{formatDate(log.startDate)}</td>
               <td className="px-4 py-3">{formatDate(log.endDate)}</td>
               <td className="px-4 py-3">
-                {canClose && log.status === 'ACTIVE' && (
-                  <Button size="sm" onClick={() => setCloseTarget(log)}>Close</Button>
+                {canEdit && log.status === 'ACTIVE' && (
+                  <Button size="sm" onClick={() => setCloseTarget(log)}>Close Record</Button>
                 )}
               </td>
             </tr>
@@ -71,7 +89,14 @@ export default function MaintenancePage() {
         </Table>
       )}
 
-      <MaintenanceFormModal open={formOpen} onClose={() => setFormOpen(false)} onSubmit={handleCreate} vehicles={vehicles} loading={saving} />
+      <MaintenanceFormModal
+        open={formOpen}
+        onClose={closeForm}
+        onSubmit={handleCreate}
+        vehicles={vehicles}
+        loading={saving}
+        initialVehicleId={initialVehicleId}
+      />
       <ConfirmModal
         open={!!closeTarget}
         onClose={() => setCloseTarget(null)}

@@ -8,6 +8,7 @@ export function useVehicles() {
   const {
     items: vehicles,
     loading,
+    refetching,
     filters,
     setFilters,
     sortBy,
@@ -56,7 +57,7 @@ export function useVehicles() {
   };
 
   return {
-    vehicles, loading, filters, setFilters, sortBy, sortOrder, toggleSort,
+    vehicles, loading, refetching, filters, setFilters, sortBy, sortOrder, toggleSort,
     addVehicle, editVehicle, removeVehicle, refetch,
   };
 }

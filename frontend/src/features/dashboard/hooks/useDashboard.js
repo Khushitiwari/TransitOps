@@ -1,19 +1,24 @@
 import { useState, useEffect, useCallback } from 'react';
-import { getDashboardKpis } from '../../../api/dashboard.js';
+import { getDashboardKpis, getDriverLeaderboard } from '../../../api/dashboard.js';
 import { getErrorMessage } from '../../../api/client.js';
 import toast from 'react-hot-toast';
 
 export function useDashboard() {
   const [kpis, setKpis] = useState(null);
+  const [leaderboard, setLeaderboard] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState({ type: '', status: '', region: '' });
 
-  const fetchKpis = useCallback(async () => {
+  const fetchAll = useCallback(async () => {
     setLoading(true);
     try {
       const params = Object.fromEntries(Object.entries(filters).filter(([, v]) => v));
-      const data = await getDashboardKpis(params);
-      setKpis(data);
+      const [kpiData, leaderboardData] = await Promise.all([
+        getDashboardKpis(params),
+        getDriverLeaderboard(),
+      ]);
+      setKpis(kpiData);
+      setLeaderboard(leaderboardData);
     } catch (err) {
       toast.error(getErrorMessage(err));
     } finally {
@@ -21,7 +26,7 @@ export function useDashboard() {
     }
   }, [filters]);
 
-  useEffect(() => { fetchKpis(); }, [fetchKpis]);
+  useEffect(() => { fetchAll(); }, [fetchAll]);
 
-  return { kpis, loading, filters, setFilters, refetch: fetchKpis };
+  return { kpis, leaderboard, loading, filters, setFilters, refetch: fetchAll };
 }

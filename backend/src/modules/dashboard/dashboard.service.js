@@ -50,4 +50,36 @@ const getDashboardKpis = async (filters = {}) => {
   };
 };
 
-export { getDashboardKpis };
+const getDriverLeaderboard = async () => {
+  const [drivers, completedCounts] = await Promise.all([
+    prisma.driver.findMany({
+      select: { id: true, name: true, safetyScore: true },
+    }),
+    prisma.trip.groupBy({
+      by: ['driverId'],
+      where: { status: TRIP_STATUS.COMPLETED },
+      _count: { id: true },
+    }),
+  ]);
+
+  const completedByDriver = Object.fromEntries(
+    completedCounts.map((row) => [row.driverId, row._count.id])
+  );
+
+  // Score = safetyScore + (completedTrips × 2) — rewards both safety and experience
+  return drivers
+    .map((driver) => {
+      const completedTrips = completedByDriver[driver.id] || 0;
+      return {
+        id: driver.id,
+        name: driver.name,
+        safetyScore: driver.safetyScore,
+        completedTrips,
+        score: driver.safetyScore + completedTrips * 2,
+      };
+    })
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 5);
+};
+
+export { getDashboardKpis, getDriverLeaderboard };

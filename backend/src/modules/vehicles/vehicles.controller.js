@@ -4,7 +4,7 @@ import * as vehiclesService from './vehicles.service.js';
 import * as documentsService from './vehicles.documents.service.js';
 
 const createVehicle = async (req, res) => {
-  const vehicle = await vehiclesService.createVehicle(req.body);
+  const vehicle = await vehiclesService.createVehicle(req.body, req.user.id);
   sendSuccess(res, vehicle, 'Vehicle created', 201);
 };
 
@@ -25,12 +25,12 @@ const getVehicleById = async (req, res) => {
 };
 
 const updateVehicle = async (req, res) => {
-  const vehicle = await vehiclesService.updateVehicle(req.params.id, req.body);
+  const vehicle = await vehiclesService.updateVehicle(req.params.id, req.body, req.user.id);
   sendSuccess(res, vehicle, 'Vehicle updated');
 };
 
 const deleteVehicle = async (req, res) => {
-  await vehiclesService.deleteVehicle(req.params.id);
+  await vehiclesService.deleteVehicle(req.params.id, req.user.id);
   sendSuccess(res, null, 'Vehicle deleted');
 };
 

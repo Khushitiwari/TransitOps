@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -16,11 +17,19 @@ const schema = z.object({
   cost: z.coerce.number().min(0),
 });
 
-export default function MaintenanceFormModal({ open, onClose, onSubmit, vehicles, loading }) {
-  const { register, handleSubmit, reset, formState: { errors } } = useForm({
+export default function MaintenanceFormModal({ open, onClose, onSubmit, vehicles, loading, initialVehicleId = '' }) {
+  const { register, handleSubmit, reset, setValue, formState: { errors } } = useForm({
     resolver: zodResolver(schema),
-    defaultValues: { vehicleId: '', type: '', description: '', cost: 0 },
+    defaultValues: { vehicleId: '', type: 'Scheduled Service', description: '', cost: 0 },
   });
+
+  useEffect(() => {
+    if (open && initialVehicleId) {
+      setValue('vehicleId', initialVehicleId);
+      setValue('description', 'Vehicle due for scheduled service');
+    }
+    if (!open) reset();
+  }, [open, initialVehicleId, setValue, reset]);
 
   const submit = async (data) => {
     try {
@@ -34,7 +43,7 @@ export default function MaintenanceFormModal({ open, onClose, onSubmit, vehicles
 
   return (
     <Modal open={open} onClose={onClose} title="New Maintenance Record" size="lg">
-      <p className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
+      <p className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-900/30 dark:text-amber-200">
         This will mark the selected vehicle as <strong>In Shop</strong>.
       </p>
       <form onSubmit={handleSubmit(submit)} className="space-y-4">
@@ -51,7 +60,7 @@ export default function MaintenanceFormModal({ open, onClose, onSubmit, vehicles
         <Input label="Cost" type="number" error={errors.cost?.message} {...register('cost')} />
         <div className="flex justify-end gap-3">
           <Button variant="secondary" type="button" onClick={onClose}>Cancel</Button>
-          <Button type="submit" loading={loading}>Create</Button>
+          <Button type="submit" loading={loading} disabled={loading}>Create</Button>
         </div>
       </form>
     </Modal>

@@ -26,7 +26,7 @@ export default function DriversPage() {
   const viewOnly = useIsViewOnly('drivers');
 
   const {
-    drivers, loading, filters, setFilters, sortBy, sortOrder, toggleSort,
+    drivers, loading, refetching, filters, setFilters, sortBy, sortOrder, toggleSort,
     addDriver, editDriver, changeStatus, removeDriver,
   } = useDrivers();
 
@@ -87,6 +87,7 @@ export default function DriversPage() {
           sortBy={sortBy}
           sortOrder={sortOrder}
           onSort={toggleSort}
+          refetching={refetching}
           onEdit={(d) => { setEditTarget(d); setFormOpen(true); }}
           onStatusChange={setStatusTarget}
           onDelete={setDeleteTarget}

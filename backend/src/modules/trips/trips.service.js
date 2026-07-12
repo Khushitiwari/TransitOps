@@ -5,6 +5,8 @@ import { isLicenseExpired } from '../drivers/drivers.service.js';
 import { parsePagination, buildPaginationMeta } from '../../utils/pagination.js';
 import { parseOrderBy } from '../../utils/sorting.js';
 import { notifyFleetManagers } from '../../utils/notifications.js';
+import { logAudit } from '../../utils/audit.js';
+import { notifyMaintenanceDueIfNeeded } from '../../utils/maintenanceSchedule.js';
 import prisma from '../../config/db.js';
 import ApiError from '../../utils/ApiError.js';
 
@@ -63,7 +65,7 @@ const createTrip = async (data, createdById) => {
   validateDriverForTrip(driver);
   validateCargoWeight(data.cargoWeight, vehicle.maxLoadCapacity);
 
-  return prisma.trip.create({
+  const trip = await prisma.trip.create({
     data: {
       ...data,
       status: TRIP_STATUS.DRAFT,
@@ -74,9 +76,19 @@ const createTrip = async (data, createdById) => {
       driver: { select: { id: true, name: true, licenseNumber: true } },
     },
   });
+
+  await logAudit(null, {
+    userId: createdById,
+    action: 'CREATE',
+    entityType: 'Trip',
+    entityId: trip.id,
+    details: { source: trip.source, destination: trip.destination },
+  });
+
+  return trip;
 };
 
-const dispatchTrip = async (tripId) => {
+const dispatchTrip = async (tripId, userId) => {
   return prisma.$transaction(async (tx) => {
     const trip = await tx.trip.findUnique({ where: { id: tripId } });
     if (!trip) throw new ApiError(404, 'Trip not found');
@@ -117,11 +129,19 @@ const dispatchTrip = async (tripId) => {
       relatedEntityId: tripId,
     });
 
+    await logAudit(tx, {
+      userId,
+      action: 'DISPATCH',
+      entityType: 'Trip',
+      entityId: tripId,
+      details: { source: trip.source, destination: trip.destination },
+    });
+
     return updated;
   });
 };
 
-const completeTrip = async (tripId, { finalOdometer, fuelConsumed }) => {
+const completeTrip = async (tripId, { finalOdometer, fuelConsumed }, userId) => {
   return prisma.$transaction(async (tx) => {
     const trip = await tx.trip.findUnique({
       where: { id: tripId },
@@ -143,6 +163,8 @@ const completeTrip = async (tripId, { finalOdometer, fuelConsumed }) => {
       where: { id: trip.vehicleId },
       data: { odometer: finalOdometer, status: VEHICLE_STATUS.AVAILABLE },
     });
+
+    const updatedVehicle = await tx.vehicle.findUnique({ where: { id: trip.vehicleId } });
 
     await tx.driver.update({
       where: { id: trip.driverId },
@@ -182,11 +204,23 @@ const completeTrip = async (tripId, { finalOdometer, fuelConsumed }) => {
       relatedEntityId: tripId,
     });
 
+    if (updatedVehicle) {
+      await notifyMaintenanceDueIfNeeded(tx, updatedVehicle);
+    }
+
+    await logAudit(tx, {
+      userId,
+      action: 'COMPLETE',
+      entityType: 'Trip',
+      entityId: tripId,
+      details: { finalOdometer, actualDistance },
+    });
+
     return updatedTrip;
   });
 };
 
-const cancelTrip = async (tripId) => {
+const cancelTrip = async (tripId, userId) => {
   return prisma.$transaction(async (tx) => {
     const trip = await tx.trip.findUnique({ where: { id: tripId } });
     if (!trip) throw new ApiError(404, 'Trip not found');
@@ -220,6 +254,14 @@ const cancelTrip = async (tripId) => {
       title: 'Trip Cancelled',
       message: `Trip from ${trip.source} to ${trip.destination} has been cancelled`,
       relatedEntityId: tripId,
+    });
+
+    await logAudit(tx, {
+      userId,
+      action: 'CANCEL',
+      entityType: 'Trip',
+      entityId: tripId,
+      details: { previousStatus: trip.status },
     });
 
     return updated;
@@ -261,4 +303,65 @@ const getTripById = async (id) => {
   return trip;
 };
 
-export { createTrip, dispatchTrip, completeTrip, cancelTrip, getTrips, getTripById };
+const estimateTripCost = async (vehicleId, plannedDistance) => {
+  const vehicle = await prisma.vehicle.findUnique({ where: { id: vehicleId } });
+  if (!vehicle) throw new ApiError(404, 'Vehicle not found');
+
+  const distance = Number(plannedDistance);
+  if (!distance || distance <= 0) {
+    throw new ApiError(400, 'plannedDistance must be a positive number');
+  }
+
+  const buildAverages = (logs) => {
+    const efficiencySamples = logs
+      .filter((l) => l.trip?.actualDistance > 0 && l.liters > 0)
+      .map((l) => l.trip.actualDistance / l.liters);
+    const costPerLiterSamples = logs
+      .filter((l) => l.liters > 0 && l.cost > 0)
+      .map((l) => l.cost / l.liters);
+
+    if (efficiencySamples.length === 0 || costPerLiterSamples.length === 0) return null;
+
+    return {
+      avgFuelEfficiency:
+        efficiencySamples.reduce((sum, v) => sum + v, 0) / efficiencySamples.length,
+      avgFuelCostPerLiter:
+        costPerLiterSamples.reduce((sum, v) => sum + v, 0) / costPerLiterSamples.length,
+    };
+  };
+
+  const vehicleLogs = await prisma.fuelLog.findMany({
+    where: { vehicleId },
+    include: { trip: { select: { actualDistance: true } } },
+  });
+
+  let averages = buildAverages(vehicleLogs);
+
+  if (!averages) {
+    const fleetLogs = await prisma.fuelLog.findMany({
+      include: { trip: { select: { actualDistance: true } } },
+    });
+    averages = buildAverages(fleetLogs);
+  }
+
+  if (!averages) {
+    return {
+      estimatedCost: 0,
+      avgFuelEfficiency: null,
+      avgFuelCostPerLiter: null,
+      source: 'none',
+    };
+  }
+
+  const estimatedCost =
+    (distance / averages.avgFuelEfficiency) * averages.avgFuelCostPerLiter;
+
+  return {
+    estimatedCost: Math.round(estimatedCost * 100) / 100,
+    avgFuelEfficiency: Math.round(averages.avgFuelEfficiency * 100) / 100,
+    avgFuelCostPerLiter: Math.round(averages.avgFuelCostPerLiter * 100) / 100,
+    source: vehicleLogs.length > 0 ? 'vehicle' : 'fleet',
+  };
+};
+
+export { createTrip, dispatchTrip, completeTrip, cancelTrip, getTrips, getTripById, estimateTripCost };

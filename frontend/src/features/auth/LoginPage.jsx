@@ -86,7 +86,7 @@ export default function LoginPage() {
       </p>
 
       <p className={`mt-4 text-center text-xs ${text.subtle}`}>
-        Demo: fleet@transitops.com / Password123!
+        Demo accounts (select matching role): fleet@ / driver@ / safety@ / analyst@transitops.com — Password123!
       </p>
     </AuthLayout>
   );

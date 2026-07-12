@@ -15,4 +15,6 @@ router.get(
   asyncHandler(dashboardController.getKpis)
 );
 
+router.get('/leaderboard', asyncHandler(dashboardController.getLeaderboard));
+
 export default router;

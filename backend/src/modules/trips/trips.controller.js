@@ -8,17 +8,17 @@ const createTrip = async (req, res) => {
 };
 
 const dispatchTrip = async (req, res) => {
-  const trip = await tripsService.dispatchTrip(req.params.id);
+  const trip = await tripsService.dispatchTrip(req.params.id, req.user.id);
   sendSuccess(res, trip, 'Trip dispatched');
 };
 
 const completeTrip = async (req, res) => {
-  const trip = await tripsService.completeTrip(req.params.id, req.body);
+  const trip = await tripsService.completeTrip(req.params.id, req.body, req.user.id);
   sendSuccess(res, trip, 'Trip completed');
 };
 
 const cancelTrip = async (req, res) => {
-  const trip = await tripsService.cancelTrip(req.params.id);
+  const trip = await tripsService.cancelTrip(req.params.id, req.user.id);
   sendSuccess(res, trip, 'Trip cancelled');
 };
 
@@ -33,4 +33,10 @@ const getTripById = async (req, res) => {
   sendSuccess(res, trip);
 };
 
-export { createTrip, dispatchTrip, completeTrip, cancelTrip, getTrips, getTripById };
+const estimateTripCost = async (req, res) => {
+  const { vehicleId, plannedDistance } = req.query;
+  const result = await tripsService.estimateTripCost(vehicleId, plannedDistance);
+  sendSuccess(res, result);
+};
+
+export { createTrip, dispatchTrip, completeTrip, cancelTrip, getTrips, getTripById, estimateTripCost };

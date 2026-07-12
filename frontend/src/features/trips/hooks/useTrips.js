@@ -13,6 +13,7 @@ export function useTrips() {
   const {
     items: trips,
     loading,
+    refetching,
     filters,
     setFilters,
     sortBy,
@@ -62,7 +63,7 @@ export function useTrips() {
   };
 
   return {
-    trips, loading, filters, setFilters, sortBy, sortOrder, toggleSort,
+    trips, loading, refetching, filters, setFilters, sortBy, sortOrder, toggleSort,
     availableVehicles, availableDrivers,
     fetchAvailable, addTrip, dispatch, complete, cancel, refetch: fetchTrips, setTrips,
   };

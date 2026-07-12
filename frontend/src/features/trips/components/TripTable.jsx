@@ -14,9 +14,9 @@ const columns = [
   { key: 'created', label: 'Created', sortKey: 'createdAt', sortable: true },
 ];
 
-export default function TripTable({ trips, sortBy, sortOrder, onSort }) {
+export default function TripTable({ trips, sortBy, sortOrder, onSort, refetching }) {
   return (
-    <Table columns={columns} sortBy={sortBy} sortOrder={sortOrder} onSort={onSort}>
+    <Table columns={columns} sortBy={sortBy} sortOrder={sortOrder} onSort={onSort} loading={refetching}>
       {trips.map((trip, i) => (
         <motion.tr
           key={trip.id}

@@ -1,10 +1,11 @@
 import { VEHICLE_STATUS, MAINTENANCE_STATUS } from '../../utils/constants.js';
 import { parsePagination, buildPaginationMeta } from '../../utils/pagination.js';
 import { notifyFleetManagers } from '../../utils/notifications.js';
+import { logAudit } from '../../utils/audit.js';
 import prisma from '../../config/db.js';
 import ApiError from '../../utils/ApiError.js';
 
-const createMaintenanceLog = async (data) => {
+const createMaintenanceLog = async (data, userId) => {
   return prisma.$transaction(async (tx) => {
     const vehicle = await tx.vehicle.findUnique({ where: { id: data.vehicleId } });
     if (!vehicle) throw new ApiError(404, 'Vehicle not found');
@@ -36,11 +37,19 @@ const createMaintenanceLog = async (data) => {
       relatedEntityId: log.id,
     });
 
+    await logAudit(tx, {
+      userId,
+      action: 'CREATE',
+      entityType: 'MaintenanceLog',
+      entityId: log.id,
+      details: { vehicleId: data.vehicleId, type: data.type },
+    });
+
     return log;
   });
 };
 
-const closeMaintenanceLog = async (id) => {
+const closeMaintenanceLog = async (id, userId) => {
   return prisma.$transaction(async (tx) => {
     const log = await tx.maintenanceLog.findUnique({
       where: { id },
@@ -54,15 +63,28 @@ const closeMaintenanceLog = async (id) => {
     if (log.vehicle.status !== VEHICLE_STATUS.RETIRED) {
       await tx.vehicle.update({
         where: { id: log.vehicleId },
-        data: { status: VEHICLE_STATUS.AVAILABLE },
+        data: {
+          status: VEHICLE_STATUS.AVAILABLE,
+          lastServiceOdometer: log.vehicle.odometer,
+        },
       });
     }
 
-    return tx.maintenanceLog.update({
+    const updated = await tx.maintenanceLog.update({
       where: { id },
       data: { status: MAINTENANCE_STATUS.CLOSED, endDate: new Date() },
       include: { vehicle: { select: { id: true, name: true, status: true } } },
     });
+
+    await logAudit(tx, {
+      userId,
+      action: 'CLOSE',
+      entityType: 'MaintenanceLog',
+      entityId: id,
+      details: { vehicleId: log.vehicleId, type: log.type },
+    });
+
+    return updated;
   });
 };
 

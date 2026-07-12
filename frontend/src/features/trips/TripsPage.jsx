@@ -23,7 +23,7 @@ export default function TripsPage() {
   const viewOnly = useIsViewOnly('trips');
 
   const {
-    trips, loading, filters, setFilters, sortBy, sortOrder, toggleSort,
+    trips, loading, refetching, filters, setFilters, sortBy, sortOrder, toggleSort,
     availableVehicles, availableDrivers, fetchAvailable, addTrip, dispatch, complete, cancel,
   } = useTrips();
 
@@ -99,7 +99,14 @@ export default function TripsPage() {
       ) : trips.length === 0 ? (
         <EmptyState icon={Route} title="No trips yet" message="Create your first trip to get started." actionLabel={canCreate ? 'New Trip' : undefined} onAction={canCreate ? () => setNewOpen(true) : undefined} />
       ) : view === 'board' ? (
-        <TripKanban
+        <div className={`relative ${refetching ? 'opacity-60' : ''}`}>
+          {refetching && (
+            <div className="mb-2 flex items-center gap-2 text-xs text-emerald-700 dark:text-emerald-400">
+              <span className="inline-block h-3 w-3 animate-spin rounded-full border-2 border-emerald-600 border-t-transparent" />
+              Updating…
+            </div>
+          )}
+          <TripKanban
           trips={trips}
           canDispatch={canDispatch}
           canComplete={canComplete}
@@ -109,8 +116,9 @@ export default function TripsPage() {
           onComplete={setCompleteTarget}
           onCancel={handleCancel}
         />
+        </div>
       ) : (
-        <TripTable trips={trips} sortBy={sortBy} sortOrder={sortOrder} onSort={toggleSort} />
+        <TripTable trips={trips} sortBy={sortBy} sortOrder={sortOrder} onSort={toggleSort} refetching={refetching} />
       )}
 
       <NewTripModal open={newOpen} onClose={() => setNewOpen(false)} onOpen={fetchAvailable} onSubmit={handleCreate} vehicles={availableVehicles} drivers={availableDrivers} loading={saving} />

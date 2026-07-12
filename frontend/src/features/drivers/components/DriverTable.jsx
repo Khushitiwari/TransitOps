@@ -20,7 +20,7 @@ const columns = [
 ];
 
 export default function DriverTable({
-  drivers, onEdit, onDelete, onStatusChange, canEdit, canDelete, canEditStatus, sortBy, sortOrder, onSort, highlightId,
+  drivers, onEdit, onDelete, onStatusChange, canEdit, canDelete, canEditStatus, sortBy, sortOrder, onSort, highlightId, refetching,
 }) {
   useEffect(() => {
     if (highlightId) {
@@ -30,7 +30,7 @@ export default function DriverTable({
   }, [highlightId, drivers.length]);
 
   return (
-    <Table columns={columns} sortBy={sortBy} sortOrder={sortOrder} onSort={onSort}>
+    <Table columns={columns} sortBy={sortBy} sortOrder={sortOrder} onSort={onSort} loading={refetching}>
       {drivers.map((d, i) => {
         const expired = d.isLicenseExpired || isExpired(d.licenseExpiryDate);
         const expiring = !expired && isExpiringSoon(d.licenseExpiryDate);

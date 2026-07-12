@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { USER_ROLES } from '../../utils/constants.js';
 import { createTripSchema,
   completeTripSchema,
+  estimateCostQuerySchema,
   tripQuerySchema, } from './trips.validation.js';
 import asyncHandler from '../../utils/asyncHandler.js';
 import validate from '../../middlewares/validate.js';
@@ -19,6 +20,12 @@ router.get(
   '/',
   validate(tripQuerySchema, 'query'),
   asyncHandler(tripsController.getTrips)
+);
+
+router.get(
+  '/estimate-cost',
+  validate(estimateCostQuerySchema, 'query'),
+  asyncHandler(tripsController.estimateTripCost)
 );
 
 router.get('/:id', asyncHandler(tripsController.getTripById));

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Truck } from 'lucide-react';
 import PageHeader from '../../components/layout/PageHeader.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
@@ -11,18 +12,21 @@ import VehicleDetailModal from './components/VehicleDetailModal.jsx';
 import CostSummaryModal from './components/CostSummaryModal.jsx';
 import { useVehicles } from './hooks/useVehicles.js';
 import { useCan, useIsViewOnly } from '../../utils/permissions.js';
+import { ROUTES } from '../../utils/constants.js';
 
 export default function VehiclesPage() {
+  const navigate = useNavigate();
   const viewOnly = useIsViewOnly('vehicles');
   const canCreate = useCan('vehicles', 'create');
   const canEdit = useCan('vehicles', 'edit');
   const canDelete = useCan('vehicles', 'delete');
   const canViewCost = useCan('vehicles', 'view-cost-summary');
+  const canLogMaintenance = useCan('maintenance', 'create');
   const canUploadDocs = useCan('vehicles', 'upload-documents');
   const canDeleteDocs = useCan('vehicles', 'delete-documents');
 
   const {
-    vehicles, loading, filters, setFilters, sortBy, sortOrder, toggleSort,
+    vehicles, loading, refetching, filters, setFilters, sortBy, sortOrder, toggleSort,
     addVehicle, editVehicle, removeVehicle,
   } = useVehicles();
 
@@ -65,13 +69,16 @@ export default function VehiclesPage() {
           canEdit={canEdit}
           canDelete={canDelete}
           canViewCost={canViewCost}
+          canLogMaintenance={canLogMaintenance}
           sortBy={sortBy}
           sortOrder={sortOrder}
           onSort={toggleSort}
+          refetching={refetching}
           onEdit={(v) => { setEditTarget(v); setFormOpen(true); }}
           onDetail={setDetailTarget}
           onCostSummary={setCostVehicle}
           onDelete={setDeleteTarget}
+          onLogMaintenance={(v) => navigate(`${ROUTES.MAINTENANCE}?vehicleId=${v.id}`)}
         />
       )}
 

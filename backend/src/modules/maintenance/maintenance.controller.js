@@ -3,12 +3,12 @@ import { parsePagination } from '../../utils/pagination.js';
 import * as maintenanceService from './maintenance.service.js';
 
 const createMaintenanceLog = async (req, res) => {
-  const log = await maintenanceService.createMaintenanceLog(req.body);
+  const log = await maintenanceService.createMaintenanceLog(req.body, req.user.id);
   sendSuccess(res, log, 'Maintenance log created', 201);
 };
 
 const closeMaintenanceLog = async (req, res) => {
-  const log = await maintenanceService.closeMaintenanceLog(req.params.id);
+  const log = await maintenanceService.closeMaintenanceLog(req.params.id, req.user.id);
   sendSuccess(res, log, 'Maintenance log closed');
 };
 

@@ -94,6 +94,7 @@ export const ROUTES = {
   FUEL_EXPENSES: '/app/fuel-expenses',
   REPORTS: '/app/reports',
   SETTINGS: '/app/settings',
+  ACTIVITY: '/app/activity',
 };
 
 export const ROLE_DESCRIPTIONS = {
@@ -108,6 +109,7 @@ export const NAV_ITEMS = [
   { path: ROUTES.VEHICLES, label: 'Vehicles', icon: 'Truck', section: 'vehicles' },
   { path: ROUTES.DRIVERS, label: 'Drivers', icon: 'Users', section: 'drivers' },
   { path: ROUTES.TRIPS, label: 'Trips', icon: 'Route', section: 'trips' },
+  { path: ROUTES.ACTIVITY, label: 'Activity', icon: 'Activity', section: 'activity' },
   { path: ROUTES.MAINTENANCE, label: 'Maintenance', icon: 'Wrench', section: 'maintenance' },
   { path: ROUTES.FUEL_EXPENSES, label: 'Fuel & Expenses', icon: 'Fuel', section: 'fuel-expenses' },
   { path: ROUTES.REPORTS, label: 'Reports', icon: 'BarChart3', section: 'reports' },

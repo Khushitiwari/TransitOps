@@ -23,6 +23,11 @@ const completeTripSchema = z.object({
   fuelConsumed: z.number().min(0),
 });
 
+const estimateCostQuerySchema = z.object({
+  vehicleId: z.string().uuid(),
+  plannedDistance: z.coerce.number().positive(),
+});
+
 const tripQuerySchema = z.object({
   status: tripStatusEnum.optional(),
   vehicleId: z.string().uuid().optional(),
@@ -36,4 +41,4 @@ const tripQuerySchema = z.object({
   limit: z.string().optional(),
 });
 
-export { createTripSchema, completeTripSchema, tripQuerySchema };
+export { createTripSchema, completeTripSchema, estimateCostQuerySchema, tripQuerySchema };

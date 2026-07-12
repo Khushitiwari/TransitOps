@@ -14,10 +14,11 @@ export const WRITE_ACTIONS = [
 export const ROLE_PERMISSIONS = {
   FLEET_MANAGER: {
     dashboard: ['view'],
+    activity: ['view'],
     vehicles: ['view', 'create', 'edit', 'delete', 'upload-documents', 'delete-documents', 'view-cost-summary'],
     drivers: ['view', 'create', 'edit', 'delete', 'run-license-check'],
     trips: ['view'],
-    maintenance: ['view', 'create', 'close'],
+    maintenance: ['view', 'create', 'edit'],
     'fuel-expenses': ['view'],
     reports: ['view', 'export'],
     settings: ['view', 'edit'],
@@ -33,6 +34,7 @@ export const ROLE_PERMISSIONS = {
   },
   SAFETY_OFFICER: {
     dashboard: ['view'],
+    activity: ['view'],
     vehicles: ['view'],
     drivers: ['view', 'edit-status', 'edit-safety-score', 'run-license-check'],
     trips: ['view'],

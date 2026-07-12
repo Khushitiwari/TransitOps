@@ -15,6 +15,7 @@ import MaintenancePage from './features/maintenance/MaintenancePage.jsx';
 import FuelExpensesPage from './features/fuel-expenses/FuelExpensesPage.jsx';
 import ReportsPage from './features/reports/ReportsPage.jsx';
 import SettingsPage from './features/settings/SettingsPage.jsx';
+import ActivityPage from './features/activity/ActivityPage.jsx';
 import SectionRoute from './components/layout/SectionRoute.jsx';
 import { ROUTES } from './utils/constants.js';
 import { useAuthStore } from './store/authStore.js';
@@ -41,6 +42,14 @@ export default function App() {
               <Route path="vehicles" element={<VehiclesPage />} />
               <Route path="drivers" element={<DriversPage />} />
               <Route path="trips" element={<TripsPage />} />
+              <Route
+                path="activity"
+                element={(
+                  <SectionRoute section="activity">
+                    <ActivityPage />
+                  </SectionRoute>
+                )}
+              />
               <Route path="maintenance" element={<MaintenancePage />} />
               <Route path="reports" element={<ReportsPage />} />
               <Route path="fuel-expenses" element={<FuelExpensesPage />} />

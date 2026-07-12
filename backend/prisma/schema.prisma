@@ -84,6 +84,22 @@ model User {
 
   createdTrips    Trip[]         @relation("TripCreatedBy")
   notifications   Notification[]
+  auditLogs         AuditLog[]
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  userId     String
+  action     String
+  entityType String
+  entityId   String?
+  details    Json?
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([entityType, createdAt])
+  @@index([userId, createdAt])
 }
 
 model Vehicle {
@@ -92,9 +108,11 @@ model Vehicle {
   name               String
   type               String
   maxLoadCapacity    Float
-  odometer           Float         @default(0)
-  acquisitionCost    Float
-  status             VehicleStatus @default(AVAILABLE)
+  odometer               Float         @default(0)
+  acquisitionCost        Float
+  maintenanceIntervalKm  Float         @default(10000)
+  lastServiceOdometer    Float         @default(0)
+  status                 VehicleStatus @default(AVAILABLE)
   region             String
   createdAt          DateTime      @default(now())
   updatedAt          DateTime      @updatedAt

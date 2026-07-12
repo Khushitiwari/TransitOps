@@ -1,4 +1,5 @@
 import { sendSuccess } from '../../utils/response.js';
+import { parsePagination } from '../../utils/pagination.js';
 import * as dashboardService from './dashboard.service.js';
 
 const getKpis = async (req, res) => {
@@ -6,4 +7,9 @@ const getKpis = async (req, res) => {
   sendSuccess(res, kpis);
 };
 
-export { getKpis };
+const getLeaderboard = async (_req, res) => {
+  const leaderboard = await dashboardService.getDriverLeaderboard();
+  sendSuccess(res, leaderboard);
+};
+
+export { getKpis, getLeaderboard };

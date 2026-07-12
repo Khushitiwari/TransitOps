@@ -3,6 +3,7 @@ import { parsePagination, buildPaginationMeta } from '../../utils/pagination.js'
 import { parseOrderBy } from '../../utils/sorting.js';
 import prisma from '../../config/db.js';
 import ApiError from '../../utils/ApiError.js';
+import { logAudit } from '../../utils/audit.js';
 
 const VEHICLE_SORT_FIELDS = ['createdAt', 'registrationNumber', 'name', 'type', 'status', 'region', 'odometer', 'acquisitionCost'];
 
@@ -17,9 +18,17 @@ const buildVehicleFilters = (filters) => {
   return where;
 };
 
-const createVehicle = async (data) => {
+const createVehicle = async (data, userId) => {
   try {
-    return await prisma.vehicle.create({ data });
+    const vehicle = await prisma.vehicle.create({ data });
+    await logAudit(null, {
+      userId,
+      action: 'CREATE',
+      entityType: 'Vehicle',
+      entityId: vehicle.id,
+      details: { registrationNumber: vehicle.registrationNumber, name: vehicle.name },
+    });
+    return vehicle;
   } catch (err) {
     if (err.code === 'P2002') {
       throw new ApiError(409, 'Registration number already exists');
@@ -58,10 +67,18 @@ const getVehicleById = async (id) => {
   return vehicle;
 };
 
-const updateVehicle = async (id, data) => {
+const updateVehicle = async (id, data, userId) => {
   await getVehicleById(id);
   try {
-    return await prisma.vehicle.update({ where: { id }, data });
+    const vehicle = await prisma.vehicle.update({ where: { id }, data });
+    await logAudit(null, {
+      userId,
+      action: 'UPDATE',
+      entityType: 'Vehicle',
+      entityId: id,
+      details: data,
+    });
+    return vehicle;
   } catch (err) {
     if (err.code === 'P2002') {
       throw new ApiError(409, 'Registration number already exists');
@@ -70,10 +87,17 @@ const updateVehicle = async (id, data) => {
   }
 };
 
-const deleteVehicle = async (id) => {
-  await getVehicleById(id);
+const deleteVehicle = async (id, userId) => {
+  const vehicle = await getVehicleById(id);
   try {
     await prisma.vehicle.delete({ where: { id } });
+    await logAudit(null, {
+      userId,
+      action: 'DELETE',
+      entityType: 'Vehicle',
+      entityId: id,
+      details: { registrationNumber: vehicle.registrationNumber, name: vehicle.name },
+    });
   } catch (err) {
     if (err.code === 'P2003') {
       throw new ApiError(409, 'Cannot delete vehicle with associated records');

@@ -1,13 +1,13 @@
 import { NavLink } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
-  LayoutDashboard, Truck, Users, Route, Wrench, Droplets, BarChart3, ChevronLeft, ChevronRight, Settings,
+  LayoutDashboard, Truck, Users, Route, Wrench, Droplets, BarChart3, ChevronLeft, ChevronRight, Settings, ScrollText,
 } from 'lucide-react';
 import { NAV_ITEMS, ROUTES } from '../../utils/constants.js';
 import { useAuthStore } from '../../store/authStore.js';
 import { canAccess } from '../../utils/permissions.js';
 
-const iconMap = { LayoutDashboard, Truck, Users, Route, Wrench, Fuel: Droplets, BarChart3, Settings };
+const iconMap = { LayoutDashboard, Truck, Users, Route, Wrench, Fuel: Droplets, BarChart3, Settings, Activity: ScrollText };
 
 export default function Sidebar({ collapsed, onToggle }) {
   const role = useAuthStore((s) => s.user?.role);

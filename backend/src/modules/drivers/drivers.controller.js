@@ -3,7 +3,7 @@ import { parsePagination } from '../../utils/pagination.js';
 import * as driversService from './drivers.service.js';
 
 const createDriver = async (req, res) => {
-  const driver = await driversService.createDriver(req.body);
+  const driver = await driversService.createDriver(req.body, req.user.id);
   sendSuccess(res, driver, 'Driver created', 201);
 };
 
@@ -24,7 +24,7 @@ const getDriverById = async (req, res) => {
 };
 
 const updateDriver = async (req, res) => {
-  const driver = await driversService.updateDriver(req.params.id, req.body);
+  const driver = await driversService.updateDriver(req.params.id, req.body, req.user.id);
   sendSuccess(res, driver, 'Driver updated');
 };
 
@@ -34,7 +34,7 @@ const updateDriverStatus = async (req, res) => {
 };
 
 const deleteDriver = async (req, res) => {
-  await driversService.deleteDriver(req.params.id);
+  await driversService.deleteDriver(req.params.id, req.user.id);
   sendSuccess(res, null, 'Driver deleted');
 };
 

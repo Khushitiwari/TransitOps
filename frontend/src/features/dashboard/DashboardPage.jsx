@@ -5,6 +5,7 @@ import Select from '../../components/ui/Select.jsx';
 import { SkeletonCards } from '../../components/ui/Skeleton.jsx';
 import FleetStatusChart from './components/FleetStatusChart.jsx';
 import TripsOverviewChart from './components/TripsOverviewChart.jsx';
+import DriverLeaderboard from './components/DriverLeaderboard.jsx';
 import { useDashboard } from './hooks/useDashboard.js';
 import { VEHICLE_STATUS } from '../../utils/constants.js';
 import { useDashboardConfig } from '../../utils/permissions.js';
@@ -20,7 +21,7 @@ const KPI_CATALOG = {
 };
 
 export default function DashboardPage() {
-  const { kpis, loading, filters, setFilters } = useDashboard();
+  const { kpis, leaderboard, loading, filters, setFilters } = useDashboard();
   const { kpis: allowedKpis, charts: allowedCharts } = useDashboardConfig();
 
   const statItems = allowedKpis
@@ -75,6 +76,8 @@ export default function DashboardPage() {
           {allowedCharts.includes('tripsOverview') && <TripsOverviewChart kpis={kpis} />}
         </div>
       )}
+
+      <DriverLeaderboard drivers={leaderboard} loading={loading} />
     </motion.div>
   );
 }

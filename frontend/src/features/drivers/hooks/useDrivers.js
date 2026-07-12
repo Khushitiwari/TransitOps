@@ -7,6 +7,7 @@ export function useDrivers() {
   const {
     items: drivers,
     loading,
+    refetching,
     filters,
     setFilters,
     sortBy,
@@ -64,7 +65,7 @@ export function useDrivers() {
   };
 
   return {
-    drivers, loading, filters, setFilters, sortBy, sortOrder, toggleSort,
+    drivers, loading, refetching, filters, setFilters, sortBy, sortOrder, toggleSort,
     addDriver, editDriver, changeStatus, removeDriver, refetch,
   };
 }
