@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { AlertTriangle, Pencil, Trash2 } from 'lucide-react';
 import Table from '../../../components/ui/Table.jsx';
@@ -19,8 +20,15 @@ const columns = [
 ];
 
 export default function DriverTable({
-  drivers, onEdit, onDelete, onStatusChange, canEdit, canDelete, canEditStatus, sortBy, sortOrder, onSort,
+  drivers, onEdit, onDelete, onStatusChange, canEdit, canDelete, canEditStatus, sortBy, sortOrder, onSort, highlightId,
 }) {
+  useEffect(() => {
+    if (highlightId) {
+      const row = document.getElementById(`driver-row-${highlightId}`);
+      row?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [highlightId, drivers.length]);
+
   return (
     <Table columns={columns} sortBy={sortBy} sortOrder={sortOrder} onSort={onSort}>
       {drivers.map((d, i) => {
@@ -31,10 +39,11 @@ export default function DriverTable({
         return (
           <motion.tr
             key={d.id}
+            id={`driver-row-${d.id}`}
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: i * 0.03 }}
-            className={`${table.row} ${flagged ? 'border-l-4 border-l-red-500 bg-red-50/30 dark:bg-red-950/20' : ''}`}
+            className={`${table.row} ${flagged ? 'border-l-4 border-l-red-500 bg-red-50/30 dark:bg-red-950/20' : ''} ${highlightId === d.id ? 'ring-2 ring-emerald-500/50 bg-emerald-50/40 dark:bg-emerald-950/30' : ''}`}
           >
             <td className="px-4 py-3">
               <div className={`flex items-center gap-2 font-medium ${text.primary}`}>

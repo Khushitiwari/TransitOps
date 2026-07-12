@@ -1,13 +1,18 @@
 import { NavLink } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
-  LayoutDashboard, Truck, Users, Route, Wrench, Droplets, BarChart3, ChevronLeft, ChevronRight,
+  LayoutDashboard, Truck, Users, Route, Wrench, Droplets, BarChart3, ChevronLeft, ChevronRight, Settings,
 } from 'lucide-react';
 import { NAV_ITEMS, ROUTES } from '../../utils/constants.js';
+import { useAuthStore } from '../../store/authStore.js';
+import { canAccess } from '../../utils/permissions.js';
 
-const iconMap = { LayoutDashboard, Truck, Users, Route, Wrench, Fuel: Droplets, BarChart3 };
+const iconMap = { LayoutDashboard, Truck, Users, Route, Wrench, Fuel: Droplets, BarChart3, Settings };
 
 export default function Sidebar({ collapsed, onToggle }) {
+  const role = useAuthStore((s) => s.user?.role);
+  const visibleItems = NAV_ITEMS.filter((item) => canAccess(role, item.section));
+
   return (
     <aside className={`fixed left-0 top-0 z-40 flex h-screen flex-col bg-slate-900 text-white transition-all duration-300 ${collapsed ? 'w-[72px]' : 'w-64'}`}>
       <div className="flex h-16 items-center gap-3 border-b border-slate-800 px-4">
@@ -16,7 +21,7 @@ export default function Sidebar({ collapsed, onToggle }) {
       </div>
 
       <nav className="flex-1 space-y-1 p-3">
-        {NAV_ITEMS.map((item) => {
+        {visibleItems.map((item) => {
           const Icon = iconMap[item.icon];
           return (
             <NavLink

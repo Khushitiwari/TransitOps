@@ -4,6 +4,7 @@ import { VEHICLE_STATUS,
 import { isLicenseExpired } from '../drivers/drivers.service.js';
 import { parsePagination, buildPaginationMeta } from '../../utils/pagination.js';
 import { parseOrderBy } from '../../utils/sorting.js';
+import { notifyFleetManagers } from '../../utils/notifications.js';
 import prisma from '../../config/db.js';
 import ApiError from '../../utils/ApiError.js';
 
@@ -100,7 +101,7 @@ const dispatchTrip = async (tripId) => {
       data: { status: DRIVER_STATUS.ON_TRIP },
     });
 
-    return tx.trip.update({
+    const updated = await tx.trip.update({
       where: { id: tripId },
       data: { status: TRIP_STATUS.DISPATCHED, dispatchedAt: new Date() },
       include: {
@@ -108,6 +109,15 @@ const dispatchTrip = async (tripId) => {
         driver: { select: { id: true, name: true, status: true } },
       },
     });
+
+    await notifyFleetManagers(tx, {
+      type: 'TRIP_STATUS',
+      title: 'Trip Dispatched',
+      message: `Trip from ${trip.source} to ${trip.destination} has been dispatched`,
+      relatedEntityId: tripId,
+    });
+
+    return updated;
   });
 };
 
@@ -165,6 +175,13 @@ const completeTrip = async (tripId, { finalOdometer, fuelConsumed }) => {
       });
     }
 
+    await notifyFleetManagers(tx, {
+      type: 'TRIP_STATUS',
+      title: 'Trip Completed',
+      message: `Trip from ${trip.source} to ${trip.destination} has been completed`,
+      relatedEntityId: tripId,
+    });
+
     return updatedTrip;
   });
 };
@@ -189,7 +206,7 @@ const cancelTrip = async (tripId) => {
       });
     }
 
-    return tx.trip.update({
+    const updated = await tx.trip.update({
       where: { id: tripId },
       data: { status: TRIP_STATUS.CANCELLED, cancelledAt: new Date() },
       include: {
@@ -197,6 +214,15 @@ const cancelTrip = async (tripId) => {
         driver: { select: { id: true, name: true, status: true } },
       },
     });
+
+    await notifyFleetManagers(tx, {
+      type: 'TRIP_STATUS',
+      title: 'Trip Cancelled',
+      message: `Trip from ${trip.source} to ${trip.destination} has been cancelled`,
+      relatedEntityId: tripId,
+    });
+
+    return updated;
   });
 };
 

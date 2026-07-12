@@ -1,31 +1,11 @@
 import prisma from '../../config/db.js';
+import { USER_ROLES } from '../../utils/constants.js';
+import { parsePagination, buildPaginationMeta } from '../../utils/pagination.js';
+import { notifySafetyAndFleet, userNotificationFilter } from '../../utils/notifications.js';
 import { isLicenseExpired } from '../drivers/drivers.service.js';
-
-// Email mode: CONSOLE (demo) — logs to server console instead of sending via SMTP.
-// To enable real email, set EMAIL_MODE=smtp and configure SMTP_* env vars with nodemailer.
-const EMAIL_MODE = process.env.EMAIL_MODE || 'console';
+import ApiError from '../../utils/ApiError.js';
 
 const LICENSE_ALERT_DAYS = 30;
-
-const sendEmail = async (subject, body) => {
-  if (EMAIL_MODE === 'console') {
-    console.log(`[TransitOps Email Demo] ${subject}\n${body}\n---`);
-    return;
-  }
-  // SMTP path reserved for production setup
-  const nodemailer = await import('nodemailer');
-  const transporter = nodemailer.default.createTransport({
-    host: process.env.SMTP_HOST,
-    port: Number(process.env.SMTP_PORT) || 587,
-    auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
-  });
-  await transporter.sendMail({
-    from: process.env.SMTP_FROM || 'noreply@transitops.com',
-    to: process.env.ALERT_EMAIL || 'safety@transitops.com',
-    subject,
-    text: body,
-  });
-};
 
 const checkLicenseExpiry = async () => {
   const threshold = new Date();
@@ -36,43 +16,82 @@ const checkLicenseExpiry = async () => {
     orderBy: { licenseExpiryDate: 'asc' },
   });
 
-  const logs = [];
+  const created = [];
 
   for (const driver of drivers) {
     const expired = isLicenseExpired(driver.licenseExpiryDate);
+    const title = expired ? 'License Expired' : 'License Expiring Soon';
     const message = expired
       ? `License EXPIRED for ${driver.name} (${driver.licenseNumber})`
       : `License expiring within ${LICENSE_ALERT_DAYS} days for ${driver.name} (${driver.licenseNumber}) — expires ${driver.licenseExpiryDate.toDateString()}`;
 
-    await sendEmail('TransitOps License Compliance Alert', message);
-
-    const existing = await prisma.notificationLog.findFirst({
+    const existing = await prisma.notification.findFirst({
       where: {
-        driverId: driver.id,
         type: 'LICENSE_EXPIRY',
-        sentAt: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) },
+        relatedEntityId: driver.id,
+        createdAt: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) },
       },
     });
 
     if (!existing) {
-      const log = await prisma.notificationLog.create({
-        data: { driverId: driver.id, type: 'LICENSE_EXPIRY', message },
-        include: { driver: { select: { id: true, name: true, licenseNumber: true, licenseExpiryDate: true } } },
+      const rows = await notifySafetyAndFleet(null, {
+        type: 'LICENSE_EXPIRY',
+        title,
+        message,
+        relatedEntityId: driver.id,
       });
-      logs.push(log);
+      created.push(...rows);
+
+      await prisma.notificationLog.create({
+        data: { driverId: driver.id, type: 'LICENSE_EXPIRY', message },
+      });
     }
   }
 
-  return logs;
+  return created;
 };
 
-const getNotificationLogs = async (limit = 50) => prisma.notificationLog.findMany({
-  take: limit,
-  orderBy: { sentAt: 'desc' },
-  include: {
-    driver: { select: { id: true, name: true, licenseNumber: true, licenseExpiryDate: true, status: true } },
-  },
-});
+const getNotifications = async (userId, role, pagination) => {
+  const where = userNotificationFilter(userId, role);
+  const { page, limit, skip } = pagination;
+
+  const [notifications, total] = await Promise.all([
+    prisma.notification.findMany({
+      where,
+      skip,
+      take: limit,
+      orderBy: { createdAt: 'desc' },
+    }),
+    prisma.notification.count({ where }),
+  ]);
+
+  return { notifications, meta: buildPaginationMeta(total, page, limit) };
+};
+
+const getUnreadCount = async (userId, role) =>
+  prisma.notification.count({
+    where: { ...userNotificationFilter(userId, role), isRead: false },
+  });
+
+const markAsRead = async (id, userId, role) => {
+  const notification = await prisma.notification.findFirst({
+    where: { id, ...userNotificationFilter(userId, role) },
+  });
+  if (!notification) throw new ApiError(404, 'Notification not found');
+
+  return prisma.notification.update({
+    where: { id },
+    data: { isRead: true },
+  });
+};
+
+const markAllAsRead = async (userId, role) => {
+  const result = await prisma.notification.updateMany({
+    where: { ...userNotificationFilter(userId, role), isRead: false },
+    data: { isRead: true },
+  });
+  return result.count;
+};
 
 const getComplianceAlerts = async () => {
   const threshold = new Date();
@@ -91,4 +110,11 @@ const getComplianceAlerts = async () => {
   });
 };
 
-export { checkLicenseExpiry, getNotificationLogs, getComplianceAlerts };
+export {
+  checkLicenseExpiry,
+  getNotifications,
+  getUnreadCount,
+  markAsRead,
+  markAllAsRead,
+  getComplianceAlerts,
+};

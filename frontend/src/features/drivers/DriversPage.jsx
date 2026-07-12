@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Users } from 'lucide-react';
 import PageHeader from '../../components/layout/PageHeader.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
@@ -16,6 +17,8 @@ import { getErrorMessage } from '../../api/client.js';
 import toast from 'react-hot-toast';
 
 export default function DriversPage() {
+  const [searchParams] = useSearchParams();
+  const highlightId = searchParams.get('highlight');
   const canCreate = useCan('drivers', 'create');
   const canEdit = useCan('drivers', 'edit');
   const canDelete = useCan('drivers', 'delete');
@@ -77,6 +80,7 @@ export default function DriversPage() {
       ) : (
         <DriverTable
           drivers={drivers}
+          highlightId={highlightId}
           canEdit={canEdit}
           canDelete={canDelete}
           canEditStatus={canEditStatus}
