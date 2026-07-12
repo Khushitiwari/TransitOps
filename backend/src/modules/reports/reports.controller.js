@@ -7,7 +7,7 @@ const reportConfigs = {
   'fuel-efficiency': {
     title: 'Fuel Efficiency Report',
     filename: 'fuel-efficiency',
-    fetch: () => reportsService.getFuelEfficiencyReport(),
+    fetch: (req) => reportsService.getFuelEfficiencyReport(req.query),
     columns: [
       { key: 'vehicleName', header: 'Vehicle' },
       { key: 'registrationNumber', header: 'Registration' },
@@ -19,8 +19,8 @@ const reportConfigs = {
   utilization: {
     title: 'Fleet Utilization Report',
     filename: 'utilization',
-    fetch: async () => {
-      const data = await reportsService.getUtilizationReport();
+    fetch: async (req) => {
+      const data = await reportsService.getUtilizationReport(req.query);
       return data.vehicles;
     },
     columns: [
@@ -33,7 +33,7 @@ const reportConfigs = {
   cost: {
     title: 'Operational Cost Report',
     filename: 'operational-cost',
-    fetch: () => reportsService.getOperationalCostReport(),
+    fetch: (req) => reportsService.getOperationalCostReport(req.query),
     columns: [
       { key: 'vehicleName', header: 'Vehicle' },
       { key: 'registrationNumber', header: 'Registration' },
@@ -46,10 +46,7 @@ const reportConfigs = {
   roi: {
     title: 'Vehicle ROI Report',
     filename: 'roi',
-    fetch: (req) => {
-      const defaultRevenue = req.query.defaultRevenue ? parseFloat(req.query.defaultRevenue) : 0;
-      return reportsService.getRoiReport(defaultRevenue);
-    },
+    fetch: (req) => reportsService.getRoiReport(req.query),
     columns: [
       { key: 'vehicleName', header: 'Vehicle' },
       { key: 'registrationNumber', header: 'Registration' },
@@ -62,26 +59,23 @@ const reportConfigs = {
   },
 };
 
-const getFuelEfficiency = async (_req, res) => {
-  const report = await reportsService.getFuelEfficiencyReport();
+const getFuelEfficiency = async (req, res) => {
+  const report = await reportsService.getFuelEfficiencyReport(req.query);
   sendSuccess(res, report);
 };
 
-const getUtilization = async (_req, res) => {
-  const report = await reportsService.getUtilizationReport();
+const getUtilization = async (req, res) => {
+  const report = await reportsService.getUtilizationReport(req.query);
   sendSuccess(res, report);
 };
 
-const getOperationalCost = async (_req, res) => {
-  const report = await reportsService.getOperationalCostReport();
+const getOperationalCost = async (req, res) => {
+  const report = await reportsService.getOperationalCostReport(req.query);
   sendSuccess(res, report);
 };
 
 const getRoi = async (req, res) => {
-  const defaultRevenue = req.query.defaultRevenue
-    ? parseFloat(req.query.defaultRevenue)
-    : 0;
-  const report = await reportsService.getRoiReport(defaultRevenue);
+  const report = await reportsService.getRoiReport(req.query);
   sendSuccess(res, report);
 };
 

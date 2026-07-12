@@ -6,6 +6,7 @@ import { parsePagination, buildPaginationMeta } from '../../utils/pagination.js'
 import { parseOrderBy } from '../../utils/sorting.js';
 import { notifyFleetManagers } from '../../utils/notifications.js';
 import { logAudit } from '../../utils/audit.js';
+import { geocodeTripLocations, ensureTripCoordinates } from '../../utils/geocode.js';
 import { notifyMaintenanceDueIfNeeded } from '../../utils/maintenanceSchedule.js';
 import prisma from '../../config/db.js';
 import ApiError from '../../utils/ApiError.js';
@@ -65,9 +66,13 @@ const createTrip = async (data, createdById) => {
   validateDriverForTrip(driver);
   validateCargoWeight(data.cargoWeight, vehicle.maxLoadCapacity);
 
+  // Geocode server-side after validation; failures leave coords null (trip still created).
+  const coords = await geocodeTripLocations(data.source, data.destination);
+
   const trip = await prisma.trip.create({
     data: {
       ...data,
+      ...coords,
       status: TRIP_STATUS.DRAFT,
       createdById,
     },
@@ -300,7 +305,7 @@ const getTripById = async (id) => {
     },
   });
   if (!trip) throw new ApiError(404, 'Trip not found');
-  return trip;
+  return ensureTripCoordinates(trip);
 };
 
 const estimateTripCost = async (vehicleId, plannedDistance) => {

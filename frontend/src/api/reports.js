@@ -1,36 +1,45 @@
 import api from './client.js';
 
-export const getFuelEfficiencyReport = () => api.get('/reports/fuel-efficiency').then((r) => r.data.data);
-export const getUtilizationReport = () => api.get('/reports/utilization').then((r) => r.data.data);
-export const getOperationalCostReport = () => api.get('/reports/operational-cost').then((r) => r.data.data);
-export const getRoiReport = (params) => api.get('/reports/roi', { params }).then((r) => r.data.data);
+const reportParams = (params = {}) => {
+  const clean = Object.fromEntries(Object.entries(params).filter(([, v]) => v != null && v !== ''));
+  return clean;
+};
 
-export const exportCsv = async (type) => {
-  const response = await api.get('/reports/export/csv', {
-    params: { type },
-    responseType: 'blob',
-  });
+export const getFuelEfficiencyReport = (params) =>
+  api.get('/reports/fuel-efficiency', { params: reportParams(params) }).then((r) => r.data.data);
+
+export const getUtilizationReport = (params) =>
+  api.get('/reports/utilization', { params: reportParams(params) }).then((r) => r.data.data);
+
+export const getOperationalCostReport = (params) =>
+  api.get('/reports/operational-cost', { params: reportParams(params) }).then((r) => r.data.data);
+
+export const getRoiReport = (params) =>
+  api.get('/reports/roi', { params: reportParams(params) }).then((r) => r.data.data);
+
+const downloadBlob = (response, filename) => {
   const url = window.URL.createObjectURL(new Blob([response.data]));
   const link = document.createElement('a');
   link.href = url;
-  link.setAttribute('download', `${type}.csv`);
+  link.setAttribute('download', filename);
   document.body.appendChild(link);
   link.click();
   link.remove();
   window.URL.revokeObjectURL(url);
 };
 
-export const exportPdf = async (type) => {
-  const response = await api.get('/reports/export/pdf', {
-    params: { type },
+export const exportCsv = async (type, params = {}) => {
+  const response = await api.get('/reports/export/csv', {
+    params: reportParams({ type, ...params }),
     responseType: 'blob',
   });
-  const url = window.URL.createObjectURL(new Blob([response.data], { type: 'application/pdf' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.setAttribute('download', `${type}.pdf`);
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  window.URL.revokeObjectURL(url);
+  downloadBlob(response, `${type}.csv`);
+};
+
+export const exportPdf = async (type, params = {}) => {
+  const response = await api.get('/reports/export/pdf', {
+    params: reportParams({ type, ...params }),
+    responseType: 'blob',
+  });
+  downloadBlob(response, `${type}.pdf`);
 };

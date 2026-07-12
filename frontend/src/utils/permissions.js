@@ -55,8 +55,8 @@ export const ROLE_PERMISSIONS = {
 
 /** Shared dashboard widgets — all roles can view the dashboard page */
 export const DASHBOARD_CONFIG = {
-  kpis: ['activeVehicles', 'availableVehicles', 'vehiclesInMaintenance', 'activeTrips', 'pendingTrips', 'driversOnDuty', 'fleetUtilization'],
-  charts: ['fleetStatus', 'tripsOverview'],
+  kpis: ['activeVehicles', 'availableVehicles', 'vehiclesInMaintenance', 'activeTrips', 'pendingTrips', 'driversOnDuty'],
+  charts: ['fleetStatus', 'fleetUtilization', 'tripsTrend', 'compliance'],
 };
 
 export function canAccess(role, section) {

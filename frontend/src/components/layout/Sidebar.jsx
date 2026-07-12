@@ -16,7 +16,7 @@ export default function Sidebar({ collapsed, onToggle }) {
   return (
     <aside className={`fixed left-0 top-0 z-40 flex h-screen flex-col bg-slate-900 text-white transition-all duration-300 ${collapsed ? 'w-[72px]' : 'w-64'}`}>
       <div className="flex h-16 items-center gap-3 border-b border-slate-800 px-4">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-500 font-bold text-white">T</div>
+        <img src="/logo.png" alt="TransitOps" className="h-9 w-9 shrink-0 rounded-lg object-cover" />
         {!collapsed && <span className="text-lg font-semibold tracking-tight">TransitOps</span>}
       </div>
 

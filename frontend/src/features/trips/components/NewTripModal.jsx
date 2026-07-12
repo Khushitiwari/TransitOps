@@ -13,6 +13,7 @@ import { estimateTripCost } from '../../../api/trips.js';
 import { useDebounce } from '../../../hooks/useDebounce.js';
 import toast from 'react-hot-toast';
 
+// Geocoding runs server-side on submit (Nominatim). Map coords appear after save + refetch.
 const schema = z.object({
   source: z.string().min(1, 'Source required'),
   destination: z.string().min(1, 'Destination required'),

@@ -144,6 +144,10 @@ model Trip {
   id              String     @id @default(uuid())
   source          String
   destination     String
+  sourceLat       Float?
+  sourceLng       Float?
+  destinationLat  Float?
+  destinationLng  Float?
   vehicleId       String
   driverId        String
   cargoWeight     Float
@@ -163,6 +167,13 @@ model Trip {
   driver    Driver   @relation(fields: [driverId], references: [id], onDelete: Restrict)
   createdBy User     @relation("TripCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
   fuelLogs  FuelLog[]
+}
+
+model GeocodeCache {
+  address  String   @id
+  lat      Float
+  lng      Float
+  cachedAt DateTime @default(now())
 }
 
 model MaintenanceLog {

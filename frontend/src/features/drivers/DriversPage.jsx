@@ -1,22 +1,29 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Users } from 'lucide-react';
+import { Users, List, CalendarDays } from 'lucide-react';
 import PageHeader from '../../components/layout/PageHeader.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
+import Card from '../../components/ui/Card.jsx';
+import Button from '../../components/ui/Button.jsx';
 import { SkeletonTable } from '../../components/ui/Skeleton.jsx';
 import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
 import Input from '../../components/ui/Input.jsx';
 import Select from '../../components/ui/Select.jsx';
 import DriverTable from './components/DriverTable.jsx';
 import ComplianceAlertsWidget from './components/ComplianceAlertsWidget.jsx';
+import ComplianceCalendar from './components/ComplianceCalendar.jsx';
 import DriverFormModal, { DriverStatusModal } from './components/DriverFormModal.jsx';
 import { useDrivers } from './hooks/useDrivers.js';
 import { DRIVER_STATUS } from '../../utils/constants.js';
 import { useCan, useIsViewOnly } from '../../utils/permissions.js';
+import { getErrorMessage } from '../../api/client.js';
+import toast from 'react-hot-toast';
 
 export default function DriversPage() {
   const [searchParams] = useSearchParams();
   const highlightId = searchParams.get('highlight');
+  const [view, setView] = useState('list');
+
   const canCreate = useCan('drivers', 'create');
   const canEdit = useCan('drivers', 'edit');
   const canDelete = useCan('drivers', 'delete');
@@ -64,16 +71,26 @@ export default function DriversPage() {
 
       <ComplianceAlertsWidget driversFallback={drivers} />
 
-      <div className="mb-4 flex gap-3">
-        <Input placeholder="Search name or license..." value={filters.search} onChange={(e) => setFilters({ ...filters, search: e.target.value })} className="w-56" />
-        <Select value={filters.status} onChange={(e) => setFilters({ ...filters, status: e.target.value })} className="w-40">
-          <option value="">All Statuses</option>
-          {Object.values(DRIVER_STATUS).map((s) => <option key={s} value={s}>{s.replace('_', ' ')}</option>)}
-        </Select>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex gap-3">
+          <Input placeholder="Search name or license..." value={filters.search} onChange={(e) => setFilters({ ...filters, search: e.target.value })} className="w-56" />
+          <Select value={filters.status} onChange={(e) => setFilters({ ...filters, status: e.target.value })} className="w-40">
+            <option value="">All Statuses</option>
+            {Object.values(DRIVER_STATUS).map((s) => <option key={s} value={s}>{s.replace('_', ' ')}</option>)}
+          </Select>
+        </div>
+        <div className="flex gap-1 rounded-lg border border-slate-200 p-1 dark:border-slate-700">
+          <Button variant={view === 'list' ? 'primary' : 'ghost'} size="sm" onClick={() => setView('list')} className="gap-1"><List size={14} /> List</Button>
+          <Button variant={view === 'calendar' ? 'primary' : 'ghost'} size="sm" onClick={() => setView('calendar')} className="gap-1"><CalendarDays size={14} /> Compliance Calendar</Button>
+        </div>
       </div>
 
       {loading ? <SkeletonTable /> : drivers.length === 0 ? (
         <EmptyState icon={Users} title="No drivers found" message="Add drivers to manage your fleet." actionLabel={canCreate ? 'Add Driver' : undefined} onAction={canCreate ? () => setFormOpen(true) : undefined} />
+      ) : view === 'calendar' ? (
+        <Card padding={false} className="!p-4">
+          <ComplianceCalendar drivers={drivers} />
+        </Card>
       ) : (
         <DriverTable
           drivers={drivers}
