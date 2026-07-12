@@ -20,7 +20,7 @@ const API_BASE = import.meta.env.VITE_API_URL
   ? import.meta.env.VITE_API_URL.replace(/\/api$/, '')
   : '';
 
-export default function VehicleDetailModal({ open, onClose, vehicle, canUploadDocs, canDeleteDocs }) {
+export default function VehicleDetailModal({ open, onClose, vehicle, canUploadDocs, canDeleteDocs, canViewCost }) {
   const [tab, setTab] = useState('details');
   const [documents, setDocuments] = useState([]);
   const [costSummary, setCostSummary] = useState(null);
@@ -34,12 +34,12 @@ export default function VehicleDetailModal({ open, onClose, vehicle, canUploadDo
     setLoading(true);
     Promise.all([
       getVehicleDocuments(vehicle.id).catch(() => []),
-      getVehicleCostSummary(vehicle.id).catch(() => null),
+      canViewCost ? getVehicleCostSummary(vehicle.id).catch(() => null) : Promise.resolve(null),
     ]).then(([docs, costs]) => {
       setDocuments(docs);
       setCostSummary(costs);
     }).finally(() => setLoading(false));
-  }, [open, vehicle?.id]);
+  }, [open, vehicle?.id, canViewCost]);
 
   const handleUpload = async (e) => {
     e.preventDefault();
@@ -80,7 +80,7 @@ export default function VehicleDetailModal({ open, onClose, vehicle, canUploadDo
   const tabs = [
     { id: 'details', label: 'Details' },
     { id: 'documents', label: 'Documents' },
-    { id: 'costs', label: 'Costs' },
+    ...(canViewCost ? [{ id: 'costs', label: 'Costs' }] : []),
   ];
 
   return (
@@ -150,7 +150,10 @@ export default function VehicleDetailModal({ open, onClose, vehicle, canUploadDo
         </div>
       )}
 
-      {tab === 'costs' && costSummary && (
+      {tab === 'costs' && !canViewCost && (
+        <p className={`text-sm ${text.muted}`}>Cost summary is available to Fleet Managers and Financial Analysts.</p>
+      )}
+      {tab === 'costs' && canViewCost && costSummary && (
         <div className="grid gap-3 sm:grid-cols-2">
           <Card className="!p-4"><p className={`text-xs ${text.muted}`}>Fuel</p><p className={`text-lg font-bold ${text.primary}`}>{formatCurrency(costSummary.totalFuelCost)}</p></Card>
           <Card className="!p-4"><p className={`text-xs ${text.muted}`}>Maintenance</p><p className={`text-lg font-bold ${text.primary}`}>{formatCurrency(costSummary.totalMaintenanceCost)}</p></Card>

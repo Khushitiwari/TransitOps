@@ -1,5 +1,34 @@
 import { ResponsiveContainer, Line, LineChart } from 'recharts';
-import { CHART_SEMANTIC } from '../../utils/theme.js';
+import { CHART_SEMANTIC, text } from '../../utils/theme.js';
+
+/**
+ * Wrapper for Recharts ResponsiveContainer.
+ * Recharts v3 collapses to 0 height when the parent only uses percentage sizing —
+ * always pass an explicit pixel height here.
+ */
+export function ChartFrame({ height = 320, empty = false, emptyMessage = 'No data for this period', children }) {
+  if (empty) {
+    return (
+      <div className="flex w-full min-w-0 items-center justify-center" style={{ height }}>
+        <p className={`text-sm ${text.subtle}`}>{emptyMessage}</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="w-full min-w-0" style={{ height }}>
+      <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+        {children}
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+/** Compute Y-axis width for horizontal bar charts from the longest category label. */
+export function chartYAxisWidth(items, labelKey = 'vehicleName', min = 96, max = 168) {
+  const longest = items.reduce((n, row) => Math.max(n, String(row[labelKey] || '').length), 0);
+  return Math.min(max, Math.max(min, longest * 8));
+}
 
 export default function Sparkline({ data = [], color = CHART_SEMANTIC.info, height = 32 }) {
   if (!data?.length) return null;

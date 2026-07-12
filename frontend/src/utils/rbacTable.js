@@ -2,11 +2,15 @@ import { ROLE_PERMISSIONS, WRITE_ACTIONS } from './permissions.js';
 import { ROLE_LABELS } from './constants.js';
 
 export const RBAC_SECTIONS = [
+  { key: 'dashboard', label: 'Dashboard' },
+  { key: 'activity', label: 'Activity/Audit' },
   { key: 'vehicles', label: 'Fleet/Vehicles' },
   { key: 'drivers', label: 'Drivers' },
   { key: 'trips', label: 'Trips' },
+  { key: 'maintenance', label: 'Maintenance' },
   { key: 'fuel-expenses', label: 'Fuel & Exp.' },
   { key: 'reports', label: 'Analytics/Reports' },
+  { key: 'settings', label: 'Settings' },
 ];
 
 export const ROLES = Object.keys(ROLE_PERMISSIONS);

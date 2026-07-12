@@ -24,8 +24,8 @@ export function canDragTrip(trip, { canDispatch, canComplete, canCancel }) {
 }
 
 export default function TripKanban({
-  trips, onDragEnd, onDispatch, onComplete, onCancel, onViewDetail,
-  canDispatch, canComplete, canCancel, highlightId,
+  trips, onDragEnd, onDispatch, onComplete, onCancel, onViewDetail, onEdit,
+  canDispatch, canComplete, canCancel, canEdit, highlightId,
 }) {
   return (
     <DragDropContext onDragEnd={onDragEnd}>
@@ -70,6 +70,8 @@ export default function TripKanban({
                                 onComplete={onComplete}
                                 onCancel={onCancel}
                                 onViewDetail={onViewDetail}
+                                onEdit={onEdit}
+                                canEdit={canEdit}
                               />
                             </div>
                           )}

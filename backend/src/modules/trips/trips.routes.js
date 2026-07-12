@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { USER_ROLES } from '../../utils/constants.js';
 import { createTripSchema,
+  updateTripSchema,
   completeTripSchema,
   estimateCostQuerySchema,
   tripQuerySchema, } from './trips.validation.js';
@@ -35,6 +36,13 @@ router.post(
   rbac(...tripWriteRoles),
   validate(createTripSchema),
   asyncHandler(tripsController.createTrip)
+);
+
+router.patch(
+  '/:id',
+  rbac(USER_ROLES.DRIVER),
+  validate(updateTripSchema),
+  asyncHandler(tripsController.updateTrip)
 );
 
 router.post(

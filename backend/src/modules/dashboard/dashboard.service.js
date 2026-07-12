@@ -2,7 +2,7 @@ import { VEHICLE_STATUS,
   DRIVER_STATUS,
   TRIP_STATUS, } from '../../utils/constants.js';
 import { buildVehicleFilters } from '../vehicles/vehicles.service.js';
-import { getLastNDays, formatDayKey, LICENSE_ALERT_DAYS } from '../../utils/dateRange.js';
+import { getLastNDays, formatDayKey, startOfDay, endOfDay } from '../../utils/dateRange.js';
 import prisma from '../../config/db.js';
 
 const getDashboardKpis = async (filters = {}) => {
@@ -124,4 +124,61 @@ const getComplianceStats = async () => {
   return { valid, expiringSoon, expired, suspended };
 };
 
-export { getDashboardKpis, getDriverLeaderboard, getComplianceStats };
+const inDay = (date, day) => {
+  const d = new Date(date);
+  return d >= startOfDay(day) && d <= endOfDay(day);
+};
+
+const getDashboardAnalytics = async (_filters = {}) => {
+  const sparklineDays = getLastNDays(7);
+  const trendDays = getLastNDays(30);
+  const trendStart = startOfDay(trendDays[0]);
+
+  const [trips, maintenanceStarts, complianceRaw] = await Promise.all([
+    prisma.trip.findMany({
+      where: { createdAt: { gte: trendStart } },
+      select: { createdAt: true, completedAt: true, dispatchedAt: true, status: true },
+    }),
+    prisma.maintenanceLog.findMany({
+      where: { startDate: { gte: sparklineDays[0] } },
+      select: { startDate: true },
+    }),
+    getComplianceStats(),
+  ]);
+
+  const countTrips = (days, predicate) =>
+    days.map((day) => trips.filter((t) => predicate(t, day)).length);
+
+  const tripsTrend = trendDays.map((day) => ({
+    date: formatDayKey(day),
+    created: trips.filter((t) => inDay(t.createdAt, day)).length,
+    completed: trips.filter((t) => t.completedAt && inDay(t.completedAt, day)).length,
+  }));
+
+  const dispatches = countTrips(sparklineDays, (t, day) => t.dispatchedAt && inDay(t.dispatchedAt, day));
+  const draftCreates = countTrips(sparklineDays, (t, day) => t.status === TRIP_STATUS.DRAFT && inDay(t.createdAt, day));
+  const completes = countTrips(sparklineDays, (t, day) => t.completedAt && inDay(t.completedAt, day));
+  const maintenanceStartsPerDay = sparklineDays.map((day) =>
+    maintenanceStarts.filter((m) => inDay(m.startDate, day)).length
+  );
+
+  return {
+    sparklines: {
+      activeTrips: dispatches,
+      pendingTrips: draftCreates,
+      driversOnDuty: dispatches,
+      activeVehicles: dispatches,
+      availableVehicles: completes,
+      vehiclesInMaintenance: maintenanceStartsPerDay,
+    },
+    tripsTrend,
+    compliance: {
+      valid: complianceRaw.valid,
+      expiring: complianceRaw.expiringSoon,
+      expired: complianceRaw.expired,
+      suspended: complianceRaw.suspended,
+    },
+  };
+};
+
+export { getDashboardKpis, getDriverLeaderboard, getComplianceStats, getDashboardAnalytics };

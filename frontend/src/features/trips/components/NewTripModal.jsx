@@ -23,7 +23,9 @@ const schema = z.object({
   driverId: z.string().min(1, 'Select a driver'),
 });
 
-export default function NewTripModal({ open, onClose, onSubmit, vehicles, drivers, loading, onOpen }) {
+export default function NewTripModal({ open, onClose, onSubmit, vehicles, drivers, loading, onOpen, trip }) {
+  const isEdit = Boolean(trip);
+
   const { register, handleSubmit, control, reset, setError, formState: { errors } } = useForm({
     resolver: zodResolver(schema),
     defaultValues: { source: '', destination: '', cargoWeight: '', plannedDistance: '', vehicleId: '', driverId: '' },
@@ -50,8 +52,21 @@ export default function NewTripModal({ open, onClose, onSubmit, vehicles, driver
       reset();
       setCostEstimate(null);
       setEstimateError(false);
+      return;
     }
-  }, [open, onOpen, reset]);
+    if (trip) {
+      reset({
+        source: trip.source || '',
+        destination: trip.destination || '',
+        cargoWeight: trip.cargoWeight ?? '',
+        plannedDistance: trip.plannedDistance ?? '',
+        vehicleId: trip.vehicleId || trip.vehicle?.id || '',
+        driverId: trip.driverId || trip.driver?.id || '',
+      });
+    } else {
+      reset({ source: '', destination: '', cargoWeight: '', plannedDistance: '', vehicleId: '', driverId: '' });
+    }
+  }, [open, onOpen, reset, trip]);
 
   useEffect(() => {
     const distance = Number(debouncedDistance);
@@ -101,7 +116,7 @@ export default function NewTripModal({ open, onClose, onSubmit, vehicles, driver
   };
 
   return (
-    <Modal open={open} onClose={onClose} title="New Trip" size="lg">
+    <Modal open={open} onClose={onClose} title={isEdit ? 'Edit Trip' : 'New Trip'} size="lg">
       <form onSubmit={handleSubmit(submit)} className="grid gap-4 sm:grid-cols-2">
         <Input label="Source" error={errors.source?.message} {...register('source')} />
         <Input label="Destination" error={errors.destination?.message} {...register('destination')} />
@@ -156,7 +171,9 @@ export default function NewTripModal({ open, onClose, onSubmit, vehicles, driver
 
         <div className="sm:col-span-2 flex justify-end gap-3 pt-2">
           <Button variant="secondary" type="button" onClick={onClose}>Cancel</Button>
-          <Button type="submit" loading={loading} disabled={overCapacity || loading}>Create Trip</Button>
+          <Button type="submit" loading={loading} disabled={overCapacity || loading}>
+            {isEdit ? 'Save Changes' : 'Create Trip'}
+          </Button>
         </div>
       </form>
     </Modal>

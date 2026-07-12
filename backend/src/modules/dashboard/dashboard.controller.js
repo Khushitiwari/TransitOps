@@ -17,4 +17,9 @@ const getComplianceStats = async (_req, res) => {
   sendSuccess(res, stats);
 };
 
-export { getKpis, getLeaderboard, getComplianceStats };
+const getAnalytics = async (req, res) => {
+  const analytics = await dashboardService.getDashboardAnalytics(req.query);
+  sendSuccess(res, analytics);
+};
+
+export { getKpis, getLeaderboard, getComplianceStats, getAnalytics };

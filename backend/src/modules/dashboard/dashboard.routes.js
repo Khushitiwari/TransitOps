@@ -19,4 +19,10 @@ router.get('/leaderboard', asyncHandler(dashboardController.getLeaderboard));
 
 router.get('/compliance', asyncHandler(dashboardController.getComplianceStats));
 
+router.get(
+  '/analytics',
+  validate(dashboardQuerySchema, 'query'),
+  asyncHandler(dashboardController.getAnalytics)
+);
+
 export default router;

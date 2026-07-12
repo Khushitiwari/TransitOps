@@ -7,6 +7,11 @@ const createTrip = async (req, res) => {
   sendSuccess(res, trip, 'Trip created', 201);
 };
 
+const updateTrip = async (req, res) => {
+  const trip = await tripsService.updateTrip(req.params.id, req.body, req.user.id);
+  sendSuccess(res, trip, 'Trip updated');
+};
+
 const dispatchTrip = async (req, res) => {
   const trip = await tripsService.dispatchTrip(req.params.id, req.user.id);
   sendSuccess(res, trip, 'Trip dispatched');
@@ -39,4 +44,4 @@ const estimateTripCost = async (req, res) => {
   sendSuccess(res, result);
 };
 
-export { createTrip, dispatchTrip, completeTrip, cancelTrip, getTrips, getTripById, estimateTripCost };
+export { createTrip, updateTrip, dispatchTrip, completeTrip, cancelTrip, getTrips, getTripById, estimateTripCost };

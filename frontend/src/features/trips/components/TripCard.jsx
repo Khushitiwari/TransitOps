@@ -13,9 +13,12 @@ const STATUS_BORDER = {
   CANCELLED: CHART_SEMANTIC.danger,
 };
 
-export default function TripCard({ trip, onDispatch, onComplete, onCancel, onViewDetail, canDispatch, canComplete, canCancel, highlight }) {
+export default function TripCard({ trip, onDispatch, onComplete, onCancel, onViewDetail, onEdit, canDispatch, canComplete, canCancel, canEdit, highlight }) {
   const actions = [];
 
+  if (canEdit && trip.status === 'DRAFT') {
+    actions.push({ label: 'Edit', action: () => onEdit?.(trip), variant: 'secondary' });
+  }
   if (canDispatch && trip.status === 'DRAFT') {
     actions.push({ label: 'Dispatch', action: () => onDispatch(trip), variant: 'primary' });
     if (canCancel) actions.push({ label: 'Cancel', action: () => onCancel(trip), variant: 'ghost' });

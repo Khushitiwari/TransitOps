@@ -83,7 +83,7 @@ export default function VehiclesPage() {
       )}
 
       <VehicleFormModal open={formOpen} onClose={() => { setFormOpen(false); setEditTarget(null); }} onSubmit={handleSubmit} vehicle={editTarget} loading={saving} />
-      <VehicleDetailModal open={!!detailTarget} onClose={() => setDetailTarget(null)} vehicle={detailTarget} canUploadDocs={canUploadDocs} canDeleteDocs={canDeleteDocs} />
+      <VehicleDetailModal open={!!detailTarget} onClose={() => setDetailTarget(null)} vehicle={detailTarget} canUploadDocs={canUploadDocs} canDeleteDocs={canDeleteDocs} canViewCost={canViewCost} />
       <CostSummaryModal open={!!costVehicle} onClose={() => setCostVehicle(null)} vehicle={costVehicle} />
       <ConfirmModal open={!!deleteTarget} onClose={() => setDeleteTarget(null)} title="Delete Vehicle" message={`Delete ${deleteTarget?.name}? This cannot be undone.`} confirmLabel="Delete" variant="danger" onConfirm={async () => { await removeVehicle(deleteTarget.id); setDeleteTarget(null); }} />
     </div>

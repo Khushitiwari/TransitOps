@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Wrench, Pencil, Trash2 } from 'lucide-react';
+import { Wrench, Pencil, Trash2, LayoutGrid, CalendarDays } from 'lucide-react';
 import PageHeader from '../../components/layout/PageHeader.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import Table from '../../components/ui/Table.jsx';
@@ -9,6 +9,8 @@ import Button from '../../components/ui/Button.jsx';
 import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
 import { SkeletonTable } from '../../components/ui/Skeleton.jsx';
 import MaintenanceFormModal from './components/MaintenanceFormModal.jsx';
+import MaintenanceCalendar from './components/MaintenanceCalendar.jsx';
+import MaintenanceDetailModal from './components/MaintenanceDetailModal.jsx';
 import { useMaintenance } from './hooks/useMaintenance.js';
 import { useCan, useIsViewOnly } from '../../utils/permissions.js';
 import { formatCurrency, formatDate } from '../../utils/format.js';
@@ -39,6 +41,8 @@ export default function MaintenancePage() {
   const [editTarget, setEditTarget] = useState(null);
   const [closeTarget, setCloseTarget] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [detailTarget, setDetailTarget] = useState(null);
+  const [view, setView] = useState('list');
   const [saving, setSaving] = useState(false);
   const [initialVehicleId, setInitialVehicleId] = useState('');
 
@@ -95,13 +99,35 @@ export default function MaintenancePage() {
         onAction={canCreate ? openCreate : undefined}
       />
 
-      {loading ? <SkeletonTable /> : logs.length === 0 ? (
+      <div className="mb-4 flex justify-end gap-1 rounded-lg border border-slate-200 p-1 dark:border-slate-700 w-fit ml-auto">
+        <Button variant={view === 'list' ? 'primary' : 'ghost'} size="sm" onClick={() => setView('list')} className="gap-1">
+          <LayoutGrid size={14} /> List
+        </Button>
+        <Button variant={view === 'calendar' ? 'primary' : 'ghost'} size="sm" onClick={() => setView('calendar')} className="gap-1">
+          <CalendarDays size={14} /> Calendar
+        </Button>
+      </div>
+
+      {loading ? <SkeletonTable /> : logs.length === 0 && view === 'list' ? (
         <EmptyState
           icon={Wrench}
           title="No maintenance records"
           message="Create a record when a vehicle needs service."
           actionLabel={canCreate ? 'New Record' : undefined}
           onAction={canCreate ? openCreate : undefined}
+        />
+      ) : view === 'calendar' ? (
+        <MaintenanceCalendar
+          logs={logs}
+          vehicles={vehicles}
+          onSelectLog={setDetailTarget}
+          onSelectDueVehicle={(vehicle) => {
+            if (canCreate) {
+              setInitialVehicleId(vehicle.id);
+              setEditTarget(null);
+              setFormOpen(true);
+            }
+          }}
         />
       ) : (
         <Table columns={columns}>
@@ -143,6 +169,18 @@ export default function MaintenancePage() {
         loading={saving}
         initialVehicleId={initialVehicleId}
         record={editTarget}
+      />
+
+      <MaintenanceDetailModal
+        open={!!detailTarget}
+        onClose={() => setDetailTarget(null)}
+        log={detailTarget}
+        canClose={canEdit}
+        loading={saving}
+        onCloseRecord={(log) => {
+          setDetailTarget(null);
+          setCloseTarget(log);
+        }}
       />
 
       <ConfirmModal

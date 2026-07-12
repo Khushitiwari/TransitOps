@@ -18,6 +18,7 @@ import toast from 'react-hot-toast';
 
 export default function TripsPage() {
   const canCreate = useCan('trips', 'create');
+  const canEdit = useCan('trips', 'edit');
   const canDispatch = useCan('trips', 'dispatch');
   const canComplete = useCan('trips', 'complete');
   const canCancel = useCan('trips', 'cancel');
@@ -25,11 +26,12 @@ export default function TripsPage() {
 
   const {
     trips, loading, refetching, filters, setFilters, sortBy, sortOrder, toggleSort,
-    availableVehicles, availableDrivers, fetchAvailable, addTrip, dispatch, complete, cancel, setTrips,
+    availableVehicles, availableDrivers, fetchAvailable, addTrip, editTrip, dispatch, complete, cancel, setTrips,
   } = useTrips();
 
   const [view, setView] = useState('board');
   const [newOpen, setNewOpen] = useState(false);
+  const [editTarget, setEditTarget] = useState(null);
   const [completeTarget, setCompleteTarget] = useState(null);
   const [confirmAction, setConfirmAction] = useState(null);
   const [highlightId, setHighlightId] = useState(null);
@@ -49,6 +51,33 @@ export default function TripsPage() {
       setSaving(false);
     }
   };
+
+  const handleEdit = async (data) => {
+    setSaving(true);
+    try {
+      await editTrip(editTarget.id, { ...data, cargoWeight: Number(data.cargoWeight), plannedDistance: Number(data.plannedDistance) });
+      setEditTarget(null);
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+      throw err;
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const openEdit = (trip) => {
+    setEditTarget(trip);
+    fetchAvailable();
+  };
+
+  const editVehicles = [...availableVehicles];
+  const editDrivers = [...availableDrivers];
+  if (editTarget?.vehicle && !editVehicles.some((v) => v.id === editTarget.vehicle.id)) {
+    editVehicles.unshift(editTarget.vehicle);
+  }
+  if (editTarget?.driver && !editDrivers.some((d) => d.id === editTarget.driver.id)) {
+    editDrivers.unshift(editTarget.driver);
+  }
 
   const handleDispatch = (trip) => setConfirmAction({ type: 'dispatch', trip, title: 'Dispatch Trip', message: `Dispatch trip from ${trip.source} to ${trip.destination}? Vehicle and driver will be marked On Trip.` });
   const handleCancel = (trip) => setConfirmAction({ type: 'cancel', trip, title: 'Cancel Trip', message: 'Cancel this trip? Resources will be restored if dispatched.', variant: 'danger', confirmLabel: 'Cancel Trip' });
@@ -159,11 +188,13 @@ export default function TripsPage() {
           canDispatch={canDispatch}
           canComplete={canComplete}
           canCancel={canCancel}
+          canEdit={canEdit}
           highlightId={highlightId}
           onDispatch={handleDispatch}
           onComplete={setCompleteTarget}
           onCancel={handleCancel}
           onViewDetail={setDetailTarget}
+          onEdit={openEdit}
         />
         </div>
       ) : (
@@ -181,9 +212,12 @@ export default function TripsPage() {
         canDispatch={canDispatch}
         canComplete={canComplete}
         canCancel={canCancel}
+        canEdit={canEdit}
+        onEdit={(trip) => { setDetailTarget(null); openEdit(trip); }}
       />
 
       <NewTripModal open={newOpen} onClose={() => setNewOpen(false)} onOpen={fetchAvailable} onSubmit={handleCreate} vehicles={availableVehicles} drivers={availableDrivers} loading={saving} />
+      <NewTripModal open={!!editTarget} onClose={() => setEditTarget(null)} onOpen={fetchAvailable} onSubmit={handleEdit} trip={editTarget} vehicles={editVehicles} drivers={editDrivers} loading={saving} />
       <CompleteTripModal open={!!completeTarget} onClose={() => setCompleteTarget(null)} onSubmit={handleComplete} trip={completeTarget} loading={saving} />
       <ConfirmModal open={!!confirmAction} onClose={() => setConfirmAction(null)} title={confirmAction?.title} message={confirmAction?.message} confirmLabel={confirmAction?.confirmLabel || 'Confirm'} variant={confirmAction?.variant || 'primary'} loading={saving} onConfirm={executeConfirm} />
     </div>

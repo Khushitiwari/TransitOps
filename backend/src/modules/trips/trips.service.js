@@ -58,6 +58,29 @@ const validateCargoWeight = (cargoWeight, maxLoadCapacity) => {
   }
 };
 
+/** Only include geocode columns when values exist — avoids Prisma errors on stale clients / null spreads. */
+const pickGeocodeFields = (coords = {}) => {
+  const fields = {};
+  if (coords.sourceLat != null) fields.sourceLat = coords.sourceLat;
+  if (coords.sourceLng != null) fields.sourceLng = coords.sourceLng;
+  if (coords.destinationLat != null) fields.destinationLat = coords.destinationLat;
+  if (coords.destinationLng != null) fields.destinationLng = coords.destinationLng;
+  return fields;
+};
+
+const buildTripWriteData = (data, coords, createdById) => ({
+  source: data.source,
+  destination: data.destination,
+  vehicleId: data.vehicleId,
+  driverId: data.driverId,
+  cargoWeight: data.cargoWeight,
+  plannedDistance: data.plannedDistance,
+  ...(data.revenue != null ? { revenue: data.revenue } : {}),
+  ...pickGeocodeFields(coords),
+  status: TRIP_STATUS.DRAFT,
+  createdById,
+});
+
 const createTrip = async (data, createdById) => {
   const vehicle = await prisma.vehicle.findUnique({ where: { id: data.vehicleId } });
   const driver = await prisma.driver.findUnique({ where: { id: data.driverId } });
@@ -70,12 +93,7 @@ const createTrip = async (data, createdById) => {
   const coords = await geocodeTripLocations(data.source, data.destination);
 
   const trip = await prisma.trip.create({
-    data: {
-      ...data,
-      ...coords,
-      status: TRIP_STATUS.DRAFT,
-      createdById,
-    },
+    data: buildTripWriteData(data, coords, createdById),
     include: {
       vehicle: { select: { id: true, name: true, registrationNumber: true } },
       driver: { select: { id: true, name: true, licenseNumber: true } },
@@ -91,6 +109,60 @@ const createTrip = async (data, createdById) => {
   });
 
   return trip;
+};
+
+const updateTrip = async (tripId, data, userId) => {
+  const trip = await prisma.trip.findUnique({ where: { id: tripId } });
+  if (!trip) throw new ApiError(404, 'Trip not found');
+  if (trip.status !== TRIP_STATUS.DRAFT) {
+    throw new ApiError(422, 'Only DRAFT trips can be edited');
+  }
+
+  const vehicleId = data.vehicleId ?? trip.vehicleId;
+  const driverId = data.driverId ?? trip.driverId;
+  const cargoWeight = data.cargoWeight ?? trip.cargoWeight;
+  const source = data.source ?? trip.source;
+  const destination = data.destination ?? trip.destination;
+
+  const vehicle = await prisma.vehicle.findUnique({ where: { id: vehicleId } });
+  const driver = await prisma.driver.findUnique({ where: { id: driverId } });
+
+  validateVehicleForTrip(vehicle);
+  validateDriverForTrip(driver);
+  validateCargoWeight(cargoWeight, vehicle.maxLoadCapacity);
+
+  let coords = {};
+  if (data.source || data.destination) {
+    coords = await geocodeTripLocations(source, destination);
+  }
+
+  const updated = await prisma.trip.update({
+    where: { id: tripId },
+    data: {
+      ...(data.source != null ? { source: data.source } : {}),
+      ...(data.destination != null ? { destination: data.destination } : {}),
+      ...(data.vehicleId != null ? { vehicleId: data.vehicleId } : {}),
+      ...(data.driverId != null ? { driverId: data.driverId } : {}),
+      ...(data.cargoWeight != null ? { cargoWeight: data.cargoWeight } : {}),
+      ...(data.plannedDistance != null ? { plannedDistance: data.plannedDistance } : {}),
+      ...(data.revenue != null ? { revenue: data.revenue } : {}),
+      ...pickGeocodeFields(coords),
+    },
+    include: {
+      vehicle: { select: { id: true, name: true, registrationNumber: true } },
+      driver: { select: { id: true, name: true, licenseNumber: true } },
+    },
+  });
+
+  await logAudit(null, {
+    userId,
+    action: 'UPDATE',
+    entityType: 'Trip',
+    entityId: tripId,
+    details: { source: updated.source, destination: updated.destination },
+  });
+
+  return updated;
 };
 
 const dispatchTrip = async (tripId, userId) => {
@@ -369,4 +441,4 @@ const estimateTripCost = async (vehicleId, plannedDistance) => {
   };
 };
 
-export { createTrip, dispatchTrip, completeTrip, cancelTrip, getTrips, getTripById, estimateTripCost };
+export { createTrip, updateTrip, dispatchTrip, completeTrip, cancelTrip, getTrips, getTripById, estimateTripCost };

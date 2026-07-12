@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import {
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell,
-  LineChart, Line, ReferenceLine,
+  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Cell,
+  Area, AreaChart, ReferenceLine,
 } from 'recharts';
 import { subDays, format } from 'date-fns';
 import Card from '../../components/ui/Card.jsx';
@@ -18,10 +18,10 @@ import { formatChartDate, DATE_PRESETS, getPresetRange } from '../../utils/dateR
 import { useCan, useIsViewOnly, useCanFetchReports } from '../../utils/permissions.js';
 import { useChartTheme } from '../../hooks/useChartTheme.js';
 import { text, CHART_SEMANTIC } from '../../utils/theme.js';
-import { fuelEfficiencyColor } from '../../components/charts/ChartHelpers.jsx';
+import { ChartFrame, chartYAxisWidth, fuelEfficiencyColor } from '../../components/charts/ChartHelpers.jsx';
 import { ViewOnlyBadge } from '../../components/layout/PageHeader.jsx';
 
-function ExportButtons({ type, onExport, canExport, dateRange }) {
+function ExportButtons({ type, onExport, canExport }) {
   if (!canExport) return null;
   return (
     <div className="flex gap-2">
@@ -97,6 +97,11 @@ export default function ReportsPage() {
     label: formatChartDate(row.date),
   }));
 
+  // Vertical bar charts need extra left margin for vehicle names.
+  const barYWidth = chartYAxisWidth([...fuelData, ...costData, ...roiData]);
+  const barChartHeight = (count) => Math.max(300, count * 40);
+  const barMargin = { top: 8, right: 24, left: 8, bottom: 8 };
+
   if (loading) return <SkeletonCards count={2} />;
 
   return (
@@ -135,78 +140,114 @@ export default function ReportsPage() {
         </Card>
       ) : (
         <>
+          {/* Fuel efficiency — requires completed trips with fuel logs in the selected range */}
           <Card>
-            <div className="mb-4 flex items-center justify-between">
+            <div className="mb-4 flex items-center justify-between gap-3">
               <h3 className={`font-semibold ${text.secondary}`}>Fuel Efficiency (km/L) — ranked</h3>
-              <ExportButtons type="fuel-efficiency" onExport={handleExport} canExport={canExport} dateRange={dateRange} />
+              <ExportButtons type="fuel-efficiency" onExport={handleExport} canExport={canExport} />
             </div>
-            <ResponsiveContainer width="100%" height={Math.max(280, fuelData.length * 36)}>
-              <BarChart data={fuelData} layout="vertical" margin={{ left: 20 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} />
-                <XAxis type="number" tick={tick} />
-                <YAxis type="category" dataKey="vehicleName" tick={tick} width={100} />
-                <Tooltip contentStyle={tooltipStyle} />
-                <Bar dataKey="fuelEfficiencyKmPerLiter" radius={[0, 4, 4, 0]}>
+            <ChartFrame
+              height={barChartHeight(fuelData.length || 4)}
+              empty={fuelData.length === 0}
+              emptyMessage="No fuel efficiency data in this date range (complete trips with fuel logs required)"
+            >
+              <BarChart data={fuelData} layout="vertical" margin={barMargin}>
+                <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} horizontal={false} />
+                <XAxis type="number" tick={tick} domain={[0, 'auto']} />
+                <YAxis type="category" dataKey="vehicleName" tick={tick} width={barYWidth} />
+                <Tooltip contentStyle={tooltipStyle} formatter={(v) => [`${v} km/L`, 'Efficiency']} />
+                <Bar dataKey="fuelEfficiencyKmPerLiter" radius={[0, 4, 4, 0]} minPointSize={4}>
                   {fuelData.map((entry) => (
                     <Cell key={entry.vehicleId} fill={fuelEfficiencyColor(entry.fuelEfficiencyKmPerLiter, fuelMin, fuelMax)} />
                   ))}
                 </Bar>
               </BarChart>
-            </ResponsiveContainer>
+            </ChartFrame>
           </Card>
 
+          {/* Utilization trend — daily % of fleet on active trips */}
           <Card>
-            <div className="mb-4 flex items-center justify-between">
+            <div className="mb-4 flex items-center justify-between gap-3">
               <h3 className={`font-semibold ${text.secondary}`}>Fleet Utilization Over Time</h3>
-              <ExportButtons type="utilization" onExport={handleExport} canExport={canExport} dateRange={dateRange} />
+              <ExportButtons type="utilization" onExport={handleExport} canExport={canExport} />
             </div>
-            <ResponsiveContainer width="100%" height={280}>
-              <LineChart data={utilTrend}>
+            <ChartFrame
+              height={300}
+              empty={utilTrend.length === 0}
+              emptyMessage="No utilization trend data for this date range"
+            >
+              <AreaChart data={utilTrend} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="utilGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor={CHART_SEMANTIC.success} stopOpacity={0.35} />
+                    <stop offset="95%" stopColor={CHART_SEMANTIC.success} stopOpacity={0} />
+                  </linearGradient>
+                </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} />
-                <XAxis dataKey="label" tick={tick} interval="preserveStartEnd" />
-                <YAxis tick={tick} domain={[0, 100]} unit="%" />
+                <XAxis dataKey="label" tick={tick} interval="preserveStartEnd" minTickGap={24} />
+                <YAxis tick={tick} domain={[0, 100]} unit="%" width={48} />
                 <Tooltip contentStyle={tooltipStyle} formatter={(v) => [`${v}%`, 'Utilization']} />
-                <Line type="monotone" dataKey="utilizationPercent" stroke={CHART_SEMANTIC.success} strokeWidth={2} dot={false} />
-              </LineChart>
-            </ResponsiveContainer>
+                <Area
+                  type="monotone"
+                  dataKey="utilizationPercent"
+                  stroke={CHART_SEMANTIC.success}
+                  fill="url(#utilGrad)"
+                  strokeWidth={2}
+                  dot={{ r: 3, fill: CHART_SEMANTIC.success }}
+                  activeDot={{ r: 5 }}
+                />
+              </AreaChart>
+            </ChartFrame>
           </Card>
 
+          {/* Operational cost — fuel + maintenance + other expenses (all three stack) */}
           <Card>
-            <div className="mb-4 flex items-center justify-between">
+            <div className="mb-4 flex items-center justify-between gap-3">
               <h3 className={`font-semibold ${text.secondary}`}>Operational Cost Breakdown</h3>
-              <ExportButtons type="cost" onExport={handleExport} canExport={canExport} dateRange={dateRange} />
+              <ExportButtons type="cost" onExport={handleExport} canExport={canExport} />
             </div>
-            <ResponsiveContainer width="100%" height={Math.max(280, costData.length * 36)}>
-              <BarChart data={costData} layout="vertical" margin={{ left: 20 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} />
-                <XAxis type="number" tick={tick} />
-                <YAxis type="category" dataKey="vehicleName" tick={tick} width={100} />
+            <ChartFrame
+              height={barChartHeight(costData.length || 4)}
+              empty={costData.length === 0}
+              emptyMessage="No operational costs recorded in this date range"
+            >
+              <BarChart data={costData} layout="vertical" margin={barMargin}>
+                <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} horizontal={false} />
+                <XAxis type="number" tick={tick} tickFormatter={(v) => formatCurrency(v)} />
+                <YAxis type="category" dataKey="vehicleName" tick={tick} width={barYWidth} />
                 <Tooltip formatter={(v) => formatCurrency(v)} contentStyle={tooltipStyle} />
+                <Legend wrapperStyle={{ color: chart.text, fontSize: 12 }} />
                 <Bar dataKey="totalFuelCost" stackId="cost" fill={CHART_SEMANTIC.success} name="Fuel" />
-                <Bar dataKey="totalMaintenanceCost" stackId="cost" fill={CHART_SEMANTIC.warning} name="Maintenance" radius={[0, 4, 4, 0]} />
+                <Bar dataKey="totalMaintenanceCost" stackId="cost" fill={CHART_SEMANTIC.warning} name="Maintenance" />
+                <Bar dataKey="totalExpenses" stackId="cost" fill={CHART_SEMANTIC.info} name="Other Expenses" radius={[0, 4, 4, 0]} />
               </BarChart>
-            </ResponsiveContainer>
+            </ChartFrame>
           </Card>
 
+          {/* ROI — revenue minus costs vs acquisition cost */}
           <Card>
-            <div className="mb-4 flex items-center justify-between">
+            <div className="mb-4 flex items-center justify-between gap-3">
               <h3 className={`font-semibold ${text.secondary}`}>Vehicle ROI (%)</h3>
-              <ExportButtons type="roi" onExport={handleExport} canExport={canExport} dateRange={dateRange} />
+              <ExportButtons type="roi" onExport={handleExport} canExport={canExport} />
             </div>
-            <ResponsiveContainer width="100%" height={Math.max(280, roiData.length * 36)}>
-              <BarChart data={roiData} layout="vertical" margin={{ left: 20 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} />
-                <XAxis type="number" tick={tick} />
-                <YAxis type="category" dataKey="vehicleName" tick={tick} width={100} />
-                <Tooltip contentStyle={tooltipStyle} />
+            <ChartFrame
+              height={barChartHeight(roiData.length || 4)}
+              empty={roiData.length === 0}
+              emptyMessage="No ROI data for this date range"
+            >
+              <BarChart data={roiData} layout="vertical" margin={barMargin}>
+                <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} horizontal={false} />
+                <XAxis type="number" tick={tick} unit="%" />
+                <YAxis type="category" dataKey="vehicleName" tick={tick} width={barYWidth} />
+                <Tooltip contentStyle={tooltipStyle} formatter={(v) => [`${v ?? 0}%`, 'ROI']} />
                 <ReferenceLine x={0} stroke={chart.text} strokeDasharray="4 4" />
-                <Bar dataKey="roiPercent" radius={[0, 4, 4, 0]}>
+                <Bar dataKey="roiPercent" radius={[0, 4, 4, 0]} minPointSize={4}>
                   {roiData.map((entry) => (
                     <Cell key={entry.vehicleId} fill={(entry.roiPercent || 0) >= 0 ? CHART_SEMANTIC.success : CHART_SEMANTIC.danger} />
                   ))}
                 </Bar>
               </BarChart>
-            </ResponsiveContainer>
+            </ChartFrame>
           </Card>
         </>
       )}

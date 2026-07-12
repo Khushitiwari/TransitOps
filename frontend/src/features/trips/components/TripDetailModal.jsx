@@ -20,6 +20,8 @@ export default function TripDetailModal({
   canDispatch,
   canComplete,
   canCancel,
+  canEdit,
+  onEdit,
 }) {
   const [trip, setTrip] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -72,6 +74,9 @@ export default function TripDetailModal({
           </div>
 
           <div className="flex flex-wrap gap-2 border-t border-slate-200 pt-4 dark:border-slate-700">
+            {canEdit && data.status === 'DRAFT' && (
+              <Button size="sm" variant="secondary" onClick={() => { onClose(); onEdit?.(data); }}>Edit</Button>
+            )}
             {canDispatch && data.status === 'DRAFT' && (
               <Button size="sm" onClick={() => { onClose(); onDispatch?.(data); }}>Dispatch</Button>
             )}

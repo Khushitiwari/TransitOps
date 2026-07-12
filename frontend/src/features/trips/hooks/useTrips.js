@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { getTrips, createTrip, dispatchTrip, completeTrip, cancelTrip } from '../../../api/trips.js';
+import { getTrips, createTrip, updateTrip, dispatchTrip, completeTrip, cancelTrip } from '../../../api/trips.js';
 import { getAvailableVehicles } from '../../../api/vehicles.js';
 import { getAvailableDrivers } from '../../../api/drivers.js';
 import { getErrorMessage } from '../../../api/client.js';
@@ -44,6 +44,13 @@ export function useTrips() {
     return trip;
   };
 
+  const editTrip = async (id, data) => {
+    const trip = await updateTrip(id, data);
+    toast.success('Trip updated');
+    fetchTrips();
+    return trip;
+  };
+
   const dispatch = async (id) => {
     await dispatchTrip(id);
     toast.success('Trip dispatched');
@@ -65,6 +72,6 @@ export function useTrips() {
   return {
     trips, loading, refetching, filters, setFilters, sortBy, sortOrder, toggleSort,
     availableVehicles, availableDrivers,
-    fetchAvailable, addTrip, dispatch, complete, cancel, refetch: fetchTrips, setTrips,
+    fetchAvailable, addTrip, editTrip, dispatch, complete, cancel, refetch: fetchTrips, setTrips,
   };
 }

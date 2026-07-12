@@ -32,7 +32,7 @@ export default function DashboardPage() {
       const def = KPI_CATALOG[key];
       if (!def) return null;
       return {
-        key,
+        kpiKey: key,
         title: def.title,
         value: kpis?.[def.valueKey],
         icon: def.icon,
@@ -69,8 +69,8 @@ export default function DashboardPage() {
         <SkeletonCards count={Math.max(statItems.length, 2)} />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3">
-          {statItems.map((item, i) => (
-            <StatCard key={item.title} {...item} delay={i * 80} />
+          {statItems.map(({ kpiKey, ...cardProps }, i) => (
+            <StatCard key={kpiKey} {...cardProps} delay={i * 80} />
           ))}
         </div>
       )}

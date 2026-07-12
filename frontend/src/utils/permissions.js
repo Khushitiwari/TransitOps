@@ -33,7 +33,7 @@ export const ROLE_PERMISSIONS = {
     drivers: ['view', 'create', 'edit', 'delete', 'run-license-check'],
     trips: ['view'],
     maintenance: ['view', 'create', 'edit', 'delete'],
-    'fuel-expenses': ['view'],
+    'fuel-expenses': ['view', 'create', 'edit', 'delete'],
     reports: ['view', 'export'],
     settings: ['view', 'edit'],
   },
@@ -41,7 +41,7 @@ export const ROLE_PERMISSIONS = {
     dashboard: ['view'],
     vehicles: ['view'],
     drivers: ['view'],
-    trips: ['view', 'create', 'dispatch', 'complete', 'cancel'],
+    trips: ['view', 'create', 'edit', 'dispatch', 'complete', 'cancel'],
     maintenance: ['view'],
     'fuel-expenses': ['view'],
     reports: ['view'],
@@ -70,7 +70,7 @@ export const ROLE_PERMISSIONS = {
 /** Shared dashboard widgets — all roles can view the dashboard page */
 export const DASHBOARD_CONFIG = {
   kpis: ['activeVehicles', 'availableVehicles', 'vehiclesInMaintenance', 'activeTrips', 'pendingTrips', 'driversOnDuty', 'fleetUtilization'],
-  charts: ['fleetStatus', 'tripsOverview'],
+  charts: ['fleetStatus', 'fleetUtilization', 'tripsTrend', 'compliance'],
   complianceWidget: ['FLEET_MANAGER', 'SAFETY_OFFICER'],
 };
 
@@ -132,6 +132,8 @@ export function useCanViewComplianceWidget() {
 
 /** Whether the role can load report data (backend rbac on /api/reports) */
 export function useCanFetchReports() {
-  const role = useAuthStore((s) => s.user?.role);
+  const user = useAuthStore((s) => s.user);
+  const token = useAuthStore((s) => s.token);
+  const role = resolveRole(user, token);
   return role === 'FLEET_MANAGER' || role === 'FINANCIAL_ANALYST';
 }

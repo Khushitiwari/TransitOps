@@ -18,6 +18,8 @@ const createTripSchema = z.object({
   revenue: z.number().min(0).optional(),
 });
 
+const updateTripSchema = createTripSchema.partial();
+
 const completeTripSchema = z.object({
   finalOdometer: z.number().min(0),
   fuelConsumed: z.number().min(0),
@@ -41,4 +43,4 @@ const tripQuerySchema = z.object({
   limit: z.string().optional(),
 });
 
-export { createTripSchema, completeTripSchema, estimateCostQuerySchema, tripQuerySchema };
+export { createTripSchema, updateTripSchema, completeTripSchema, estimateCostQuerySchema, tripQuerySchema };
