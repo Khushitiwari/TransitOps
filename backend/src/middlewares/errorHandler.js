@@ -1,4 +1,5 @@
 import ApiError from '../utils/ApiError.js';
+import env from '../config/env.js';
 
 const errorHandler = (err, req, res, _next) => {
   if (err instanceof ApiError) {
@@ -25,7 +26,7 @@ const errorHandler = (err, req, res, _next) => {
   console.error(err);
   return res.status(500).json({
     success: false,
-    message: 'Internal server error',
+    message: env.nodeEnv === 'development' ? err.message : 'Internal server error',
   });
 };
 

@@ -7,19 +7,24 @@ Smart Transport Operations Platform.
 ```
 TransitOps/
 ├── backend/          # Node.js + Express API (Prisma 7 + PostgreSQL)
+├── frontend/         # React + Vite UI
 ├── docker-compose.yml
 └── README.md
 ```
 
-## Backend quick start
+## Quick start
+
+### 1. Database
+
+```bash
+docker compose up -d
+```
+
+### 2. Backend
 
 ```bash
 cd backend
 cp .env.example .env
-
-# From repo root — start Postgres
-docker compose up -d
-
 npm install
 npm run prisma:generate
 npm run prisma:migrate
@@ -29,15 +34,24 @@ npm run dev
 
 API: `http://localhost:3000`
 
-## Seed users
+### 3. Frontend
 
-Password for all: `Password123!`
+```bash
+cd frontend
+cp .env.example .env
+npm install
+npm run dev
+```
 
-| Role | Email |
-|------|-------|
-| Fleet Manager | fleet@transitops.com |
-| Driver | driver@transitops.com |
-| Safety Officer | safety@transitops.com |
-| Financial Analyst | analyst@transitops.com |
+UI: `http://localhost:5173`
 
-See [backend/README.md](./backend/README.md) for the full API route list.
+## Demo login
+
+| Role | Email | Password |
+|------|-------|----------|
+| Fleet Manager | fleet@transitops.com | Password123! |
+| Driver | driver@transitops.com | Password123! |
+| Safety Officer | safety@transitops.com | Password123! |
+| Financial Analyst | analyst@transitops.com | Password123! |
+
+See [backend/README.md](./backend/README.md) and [frontend/README.md](./frontend/README.md) for details.

@@ -25,6 +25,9 @@ const vehicleQuerySchema = z.object({
   status: vehicleStatusEnum.optional(),
   type: z.string().optional(),
   region: z.string().optional(),
+  search: z.string().optional(),
+  sortBy: z.enum(['createdAt', 'registrationNumber', 'name', 'type', 'status', 'region', 'odometer', 'acquisitionCost']).optional(),
+  sortOrder: z.enum(['asc', 'desc']).optional(),
   page: z.string().optional(),
   limit: z.string().optional(),
 });

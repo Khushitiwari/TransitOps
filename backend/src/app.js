@@ -1,5 +1,7 @@
 import express from 'express';
 import cors from 'cors';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import env from './config/env.js';
 import errorHandler from './middlewares/errorHandler.js';
 import authRoutes from './modules/auth/auth.routes.js';
@@ -11,11 +13,14 @@ import fuelRoutes from './modules/fuel/fuel.routes.js';
 import expensesRoutes from './modules/expenses/expenses.routes.js';
 import dashboardRoutes from './modules/dashboard/dashboard.routes.js';
 import reportsRoutes from './modules/reports/reports.routes.js';
+import notificationsRoutes from './modules/notifications/notifications.routes.js';
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 
 app.use(cors({ origin: env.corsOrigin, credentials: true }));
 app.use(express.json());
+app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
 app.get('/health', (_req, res) => {
   res.json({ success: true, message: 'TransitOps API is running' });
@@ -30,6 +35,7 @@ app.use('/api/fuel', fuelRoutes);
 app.use('/api/expenses', expensesRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/reports', reportsRoutes);
+app.use('/api/notifications', notificationsRoutes);
 
 app.use((_req, res) => {
   res.status(404).json({ success: false, message: 'Route not found' });

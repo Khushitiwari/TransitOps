@@ -29,6 +29,9 @@ const tripQuerySchema = z.object({
   driverId: z.string().uuid().optional(),
   startDate: z.coerce.date().optional(),
   endDate: z.coerce.date().optional(),
+  search: z.string().optional(),
+  sortBy: z.enum(['createdAt', 'status', 'source', 'destination', 'plannedDistance', 'revenue', 'dispatchedAt', 'completedAt']).optional(),
+  sortOrder: z.enum(['asc', 'desc']).optional(),
   page: z.string().optional(),
   limit: z.string().optional(),
 });

@@ -21,5 +21,10 @@ router.get(
   validate(exportQuerySchema, 'query'),
   asyncHandler(reportsController.exportCsv)
 );
+router.get(
+  '/export/pdf',
+  validate(exportQuerySchema, 'query'),
+  asyncHandler(reportsController.exportPdf)
+);
 
 export default router;
