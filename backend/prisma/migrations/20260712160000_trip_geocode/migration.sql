@@ -1,0 +1,15 @@
+-- AlterTable
+ALTER TABLE "Trip" ADD COLUMN "sourceLat" DOUBLE PRECISION,
+ADD COLUMN "sourceLng" DOUBLE PRECISION,
+ADD COLUMN "destinationLat" DOUBLE PRECISION,
+ADD COLUMN "destinationLng" DOUBLE PRECISION;
+
+-- CreateTable
+CREATE TABLE "GeocodeCache" (
+    "address" TEXT NOT NULL,
+    "lat" DOUBLE PRECISION NOT NULL,
+    "lng" DOUBLE PRECISION NOT NULL,
+    "cachedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "GeocodeCache_pkey" PRIMARY KEY ("address")
+);

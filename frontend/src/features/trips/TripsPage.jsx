@@ -5,11 +5,12 @@ import EmptyState from '../../components/ui/EmptyState.jsx';
 import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
 import Button from '../../components/ui/Button.jsx';
 import { SkeletonCards } from '../../components/ui/Skeleton.jsx';
-import TripKanban from './components/TripKanban.jsx';
+import TripKanban, { ALLOWED_MOVES } from './components/TripKanban.jsx';
 import TripTable from './components/TripTable.jsx';
 import TripFilters from './components/TripFilters.jsx';
 import NewTripModal from './components/NewTripModal.jsx';
 import CompleteTripModal from './components/CompleteTripModal.jsx';
+import TripDetailModal from './components/TripDetailModal.jsx';
 import { useTrips } from './hooks/useTrips.js';
 import { useCan, useIsViewOnly } from '../../utils/permissions.js';
 import { getErrorMessage } from '../../api/client.js';
@@ -24,7 +25,7 @@ export default function TripsPage() {
 
   const {
     trips, loading, refetching, filters, setFilters, sortBy, sortOrder, toggleSort,
-    availableVehicles, availableDrivers, fetchAvailable, addTrip, dispatch, complete, cancel,
+    availableVehicles, availableDrivers, fetchAvailable, addTrip, dispatch, complete, cancel, setTrips,
   } = useTrips();
 
   const [view, setView] = useState('board');
@@ -32,6 +33,7 @@ export default function TripsPage() {
   const [completeTarget, setCompleteTarget] = useState(null);
   const [confirmAction, setConfirmAction] = useState(null);
   const [highlightId, setHighlightId] = useState(null);
+  const [detailTarget, setDetailTarget] = useState(null);
   const [saving, setSaving] = useState(false);
 
   const handleCreate = async (data) => {
@@ -82,6 +84,51 @@ export default function TripsPage() {
     }
   };
 
+  const handleDragEnd = async (result) => {
+    const { draggableId, destination, source } = result;
+    if (!destination || destination.droppableId === source.droppableId) return;
+
+    const trip = trips.find((t) => t.id === draggableId);
+    if (!trip) return;
+
+    const from = source.droppableId;
+    const to = destination.droppableId;
+
+    if (!ALLOWED_MOVES[from]?.includes(to)) {
+      toast.error(`Cannot move trip from ${from.replace('_', ' ').toLowerCase()} to ${to.replace('_', ' ').toLowerCase()}`);
+      return;
+    }
+
+    if (to === 'COMPLETED') {
+      if (!canComplete) {
+        toast.error('You do not have permission to complete trips');
+        return;
+      }
+      setCompleteTarget(trip);
+      return;
+    }
+
+    if (to === 'DISPATCHED' && !canDispatch) {
+      toast.error('You do not have permission to dispatch trips');
+      return;
+    }
+    if (to === 'CANCELLED' && !canCancel) {
+      toast.error('You do not have permission to cancel trips');
+      return;
+    }
+
+    const snapshot = [...trips];
+    setTrips(trips.map((t) => (t.id === trip.id ? { ...t, status: to } : t)));
+
+    try {
+      if (to === 'DISPATCHED') await dispatch(trip.id);
+      else if (to === 'CANCELLED') await cancel(trip.id);
+    } catch (err) {
+      setTrips(snapshot);
+      toast.error(getErrorMessage(err));
+    }
+  };
+
   return (
     <div>
       <PageHeader title="Trip Management" subtitle="Create, dispatch, and track trips" viewOnly={viewOnly} actionLabel={canCreate ? 'New Trip' : undefined} onAction={canCreate ? () => setNewOpen(true) : undefined} />
@@ -108,6 +155,7 @@ export default function TripsPage() {
           )}
           <TripKanban
           trips={trips}
+          onDragEnd={handleDragEnd}
           canDispatch={canDispatch}
           canComplete={canComplete}
           canCancel={canCancel}
@@ -115,11 +163,25 @@ export default function TripsPage() {
           onDispatch={handleDispatch}
           onComplete={setCompleteTarget}
           onCancel={handleCancel}
+          onViewDetail={setDetailTarget}
         />
         </div>
       ) : (
-        <TripTable trips={trips} sortBy={sortBy} sortOrder={sortOrder} onSort={toggleSort} refetching={refetching} />
+        <TripTable trips={trips} sortBy={sortBy} sortOrder={sortOrder} onSort={toggleSort} refetching={refetching} onViewDetail={setDetailTarget} />
       )}
+
+      <TripDetailModal
+        open={!!detailTarget}
+        onClose={() => setDetailTarget(null)}
+        tripId={detailTarget?.id}
+        tripPreview={detailTarget}
+        onDispatch={handleDispatch}
+        onComplete={setCompleteTarget}
+        onCancel={handleCancel}
+        canDispatch={canDispatch}
+        canComplete={canComplete}
+        canCancel={canCancel}
+      />
 
       <NewTripModal open={newOpen} onClose={() => setNewOpen(false)} onOpen={fetchAvailable} onSubmit={handleCreate} vehicles={availableVehicles} drivers={availableDrivers} loading={saving} />
       <CompleteTripModal open={!!completeTarget} onClose={() => setCompleteTarget(null)} onSubmit={handleComplete} trip={completeTarget} loading={saving} />

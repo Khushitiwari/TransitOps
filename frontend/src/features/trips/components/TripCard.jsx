@@ -4,9 +4,16 @@ import Card from '../../../components/ui/Card.jsx';
 import StatusBadge from '../../../components/ui/StatusBadge.jsx';
 import Button from '../../../components/ui/Button.jsx';
 import { formatNumber } from '../../../utils/format.js';
-import { text, border } from '../../../utils/theme.js';
+import { text, border, CHART_SEMANTIC } from '../../../utils/theme.js';
 
-export default function TripCard({ trip, onDispatch, onComplete, onCancel, canDispatch, canComplete, canCancel, highlight }) {
+const STATUS_BORDER = {
+  DRAFT: CHART_SEMANTIC.warning,
+  DISPATCHED: CHART_SEMANTIC.info,
+  COMPLETED: CHART_SEMANTIC.success,
+  CANCELLED: CHART_SEMANTIC.danger,
+};
+
+export default function TripCard({ trip, onDispatch, onComplete, onCancel, onViewDetail, canDispatch, canComplete, canCancel, highlight }) {
   const actions = [];
 
   if (canDispatch && trip.status === 'DRAFT') {
@@ -20,7 +27,10 @@ export default function TripCard({ trip, onDispatch, onComplete, onCancel, canDi
 
   return (
     <motion.div layout initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}>
-      <Card className={`!p-4 ${highlight ? 'ring-2 ring-emerald-400 ring-offset-2' : ''}`}>
+      <Card
+        className={`!p-4 border-l-4 ${highlight ? 'ring-2 ring-emerald-400 ring-offset-2' : ''}`}
+        style={{ borderLeftColor: STATUS_BORDER[trip.status] || CHART_SEMANTIC.muted }}
+      >
         <div className="mb-3 flex items-start justify-between">
           <div>
             <div className={`flex items-center gap-1.5 text-sm font-semibold ${text.primary}`}>
@@ -38,13 +48,14 @@ export default function TripCard({ trip, onDispatch, onComplete, onCancel, canDi
           <div className="flex items-center gap-2"><Package size={12} /> {formatNumber(trip.cargoWeight)} kg</div>
         </div>
 
-        {actions.length > 0 && (
-          <div className={`mt-3 flex gap-2 border-t pt-3 ${border.muted}`}>
+        <div className={`mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-3 ${border.muted}`}>
+          <div className="flex flex-wrap gap-2">
             {actions.map((a) => (
               <Button key={a.label} variant={a.variant} size="sm" onClick={a.action}>{a.label}</Button>
             ))}
           </div>
-        )}
+          <Button variant="ghost" size="sm" onClick={() => onViewDetail?.(trip)}>View details</Button>
+        </div>
       </Card>
     </motion.div>
   );

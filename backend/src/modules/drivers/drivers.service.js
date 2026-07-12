@@ -49,14 +49,22 @@ const attachLicenseFlag = (driver) => ({
 });
 
 const createDriver = async (data, userId) => {
+  const payload = {
+    ...data,
+    licenseNumber: data.licenseNumber?.trim(),
+  };
+
   try {
-    const driver = await prisma.driver.create({ data });
-    await logAudit(null, {
-      userId,
-      action: 'CREATE',
-      entityType: 'Driver',
-      entityId: driver.id,
-      details: { name: driver.name, licenseNumber: driver.licenseNumber },
+    const driver = await prisma.$transaction(async (tx) => {
+      const created = await tx.driver.create({ data: payload });
+      await logAudit(tx, {
+        userId,
+        action: 'CREATE',
+        entityType: 'Driver',
+        entityId: created.id,
+        details: { name: created.name, licenseNumber: created.licenseNumber },
+      });
+      return created;
     });
     return attachLicenseFlag(driver);
   } catch (err) {

@@ -7,8 +7,11 @@ import Table from '../../components/ui/Table.jsx';
 import StatusBadge from '../../components/ui/StatusBadge.jsx';
 import Button from '../../components/ui/Button.jsx';
 import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
+import Card from '../../components/ui/Card.jsx';
 import { SkeletonTable } from '../../components/ui/Skeleton.jsx';
 import MaintenanceFormModal from './components/MaintenanceFormModal.jsx';
+import MaintenanceDetailModal from './components/MaintenanceDetailModal.jsx';
+import MaintenanceCalendar from './components/MaintenanceCalendar.jsx';
 import { useMaintenance } from './hooks/useMaintenance.js';
 import { useCan, useIsViewOnly } from '../../utils/permissions.js';
 import { formatCurrency, formatDate } from '../../utils/format.js';
@@ -28,6 +31,7 @@ const columns = [
 export default function MaintenancePage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const prefillVehicleId = searchParams.get('vehicleId');
+  const [view, setView] = useState('list');
 
   const canCreate = useCan('maintenance', 'create');
   const canEdit = useCan('maintenance', 'edit');

@@ -47,3 +47,26 @@ export const CHART_COLORS = {
 export function getChartTheme(isDark) {
   return isDark ? CHART_COLORS.dark : CHART_COLORS.light;
 }
+
+/** Consistent semantic chart palette — success/info/warning/danger/muted */
+export const CHART_SEMANTIC = {
+  success: '#10b981',
+  info: '#3b82f6',
+  warning: '#f59e0b',
+  danger: '#ef4444',
+  muted: '#94a3b8',
+};
+
+export const FLEET_STATUS_COLORS = {
+  Available: CHART_SEMANTIC.success,
+  'On Trip': CHART_SEMANTIC.info,
+  'In Shop': CHART_SEMANTIC.warning,
+  Retired: CHART_SEMANTIC.muted,
+};
+
+export const COMPLIANCE_COLORS = {
+  Valid: CHART_SEMANTIC.success,
+  Expiring: CHART_SEMANTIC.warning,
+  Expired: CHART_SEMANTIC.danger,
+  Suspended: CHART_SEMANTIC.muted,
+};

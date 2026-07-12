@@ -3,7 +3,7 @@ import { text } from '../../utils/theme.js';
 
 export function ViewOnlyBadge() {
   return (
-    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${text.muted} bg-slate-100 dark:bg-slate-800`}>
+    <span className={`inline-flex items-center rounded-full px-3 py-1 text-sm font-semibold ${text.warning} bg-amber-100 dark:bg-amber-900/30`}>
       View only
     </span>
   );
