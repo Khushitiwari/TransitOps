@@ -5,6 +5,7 @@ import { getInitials, getAvatarUrl } from '../../utils/format.js';
 import { text } from '../../utils/theme.js';
 import Button from '../ui/Button.jsx';
 import ThemeToggle from './ThemeToggle.jsx';
+import NotificationBell from './NotificationBell.jsx';
 import { LogOut } from 'lucide-react';
 
 export default function Topbar({ title }) {
@@ -16,6 +17,7 @@ export default function Topbar({ title }) {
       <h1 className={`text-xl font-semibold ${text.primary}`}>{title}</h1>
       <div className="flex items-center gap-2">
         <ThemeToggle />
+        <NotificationBell />
         <Link to={ROUTES.PROFILE} className="flex items-center gap-3 rounded-lg px-2 py-1 transition-colors hover:bg-slate-100 dark:hover:bg-slate-800">
           <div className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-emerald-100 text-sm font-semibold text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300">
             {avatarSrc ? (

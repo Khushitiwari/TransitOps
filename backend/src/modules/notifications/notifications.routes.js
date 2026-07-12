@@ -10,7 +10,10 @@ const router = Router();
 router.use(authMiddleware);
 
 router.get('/compliance-alerts', asyncHandler(notificationsController.getComplianceAlerts));
-router.get('/', asyncHandler(notificationsController.getLogs));
+router.get('/unread-count', asyncHandler(notificationsController.getUnreadCount));
+router.patch('/read-all', asyncHandler(notificationsController.markAllAsRead));
+router.get('/', asyncHandler(notificationsController.getNotifications));
+router.patch('/:id/read', asyncHandler(notificationsController.markAsRead));
 
 router.post(
   '/check-license-expiry',

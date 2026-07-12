@@ -5,6 +5,8 @@ import prisma from '../src/config/db.js';
 async function main() {
   console.log('Seeding database...');
 
+  await prisma.notification.deleteMany();
+  await prisma.notificationLog.deleteMany();
   await prisma.fuelLog.deleteMany();
   await prisma.expense.deleteMany();
   await prisma.maintenanceLog.deleteMany();
@@ -275,6 +277,17 @@ async function main() {
   console.log('Seed completed.');
   console.log('Users (password: Password123!):');
   users.forEach((u) => console.log(`  ${u.role}: ${u.email}`));
+
+  await prisma.orgSettings.upsert({
+    where: { id: 'default' },
+    update: {},
+    create: {
+      id: 'default',
+      depotName: 'TransitOps Central Depot',
+      currency: 'INR',
+      distanceUnit: 'KILOMETERS',
+    },
+  });
 }
 
 main()

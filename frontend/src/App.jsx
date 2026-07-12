@@ -14,6 +14,8 @@ import TripsPage from './features/trips/TripsPage.jsx';
 import MaintenancePage from './features/maintenance/MaintenancePage.jsx';
 import FuelExpensesPage from './features/fuel-expenses/FuelExpensesPage.jsx';
 import ReportsPage from './features/reports/ReportsPage.jsx';
+import SettingsPage from './features/settings/SettingsPage.jsx';
+import SectionRoute from './components/layout/SectionRoute.jsx';
 import { ROUTES } from './utils/constants.js';
 import { useAuthStore } from './store/authStore.js';
 
@@ -42,6 +44,14 @@ export default function App() {
               <Route path="maintenance" element={<MaintenancePage />} />
               <Route path="reports" element={<ReportsPage />} />
               <Route path="fuel-expenses" element={<FuelExpensesPage />} />
+              <Route
+                path="settings"
+                element={(
+                  <SectionRoute section="settings">
+                    <SettingsPage />
+                  </SectionRoute>
+                )}
+              />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to={ROUTES.LANDING} replace />} />

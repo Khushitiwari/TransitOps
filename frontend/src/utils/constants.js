@@ -93,6 +93,7 @@ export const ROUTES = {
   MAINTENANCE: '/app/maintenance',
   FUEL_EXPENSES: '/app/fuel-expenses',
   REPORTS: '/app/reports',
+  SETTINGS: '/app/settings',
 };
 
 export const ROLE_DESCRIPTIONS = {
@@ -110,6 +111,7 @@ export const NAV_ITEMS = [
   { path: ROUTES.MAINTENANCE, label: 'Maintenance', icon: 'Wrench', section: 'maintenance' },
   { path: ROUTES.FUEL_EXPENSES, label: 'Fuel & Expenses', icon: 'Fuel', section: 'fuel-expenses' },
   { path: ROUTES.REPORTS, label: 'Reports', icon: 'BarChart3', section: 'reports' },
+  { path: ROUTES.SETTINGS, label: 'Settings', icon: 'Settings', section: 'settings' },
 ];
 
 /** @deprecated Use utils/permissions.js (useCan / useCanAccess) instead */

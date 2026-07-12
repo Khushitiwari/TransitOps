@@ -1,5 +1,29 @@
-export const formatCurrency = (value) =>
-  new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(value || 0);
+export const formatRelativeTime = (date) => {
+  if (!date) return '';
+  const now = Date.now();
+  const then = new Date(date).getTime();
+  const diffSec = Math.floor((now - then) / 1000);
+  if (diffSec < 60) return 'just now';
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h ago`;
+  const diffDay = Math.floor(diffHr / 24);
+  if (diffDay < 7) return `${diffDay}d ago`;
+  return formatDate(date);
+};
+
+export const formatDistance = (value, unit = 'KILOMETERS', decimals = 0) => {
+  const formatted = formatNumber(value, decimals);
+  return unit === 'MILES' ? `${formatted} mi` : `${formatted} km`;
+};
+
+export const formatCurrencyWithCode = (value, currency = 'INR') => {
+  const locale = currency === 'INR' ? 'en-IN' : 'en-US';
+  return new Intl.NumberFormat(locale, { style: 'currency', currency, maximumFractionDigits: 0 }).format(value || 0);
+};
+
+export const formatCurrency = (value) => formatCurrencyWithCode(value, 'INR');
 
 export const formatNumber = (value, decimals = 0) =>
   new Intl.NumberFormat('en-IN', { maximumFractionDigits: decimals }).format(value || 0);

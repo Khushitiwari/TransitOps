@@ -1,5 +1,6 @@
 import { VEHICLE_STATUS, MAINTENANCE_STATUS } from '../../utils/constants.js';
 import { parsePagination, buildPaginationMeta } from '../../utils/pagination.js';
+import { notifyFleetManagers } from '../../utils/notifications.js';
 import prisma from '../../config/db.js';
 import ApiError from '../../utils/ApiError.js';
 
@@ -19,7 +20,7 @@ const createMaintenanceLog = async (data) => {
       data: { status: VEHICLE_STATUS.IN_SHOP },
     });
 
-    return tx.maintenanceLog.create({
+    const log = await tx.maintenanceLog.create({
       data: {
         ...data,
         status: MAINTENANCE_STATUS.ACTIVE,
@@ -27,6 +28,15 @@ const createMaintenanceLog = async (data) => {
       },
       include: { vehicle: { select: { id: true, name: true, status: true } } },
     });
+
+    await notifyFleetManagers(tx, {
+      type: 'MAINTENANCE',
+      title: 'Vehicle In Shop',
+      message: `${vehicle.name} (${vehicle.registrationNumber}) entered maintenance: ${data.type}`,
+      relatedEntityId: log.id,
+    });
+
+    return log;
   });
 };
 

@@ -20,6 +20,7 @@ export const ROLE_PERMISSIONS = {
     maintenance: ['view', 'create', 'close'],
     'fuel-expenses': ['view'],
     reports: ['view', 'export'],
+    settings: ['view', 'edit'],
   },
   DRIVER: {
     dashboard: ['view'],
