@@ -22,3 +22,30 @@ body {
 html {
   scroll-behavior: smooth;
 }
+
+/* react-big-calendar dark mode */
+.calendar-theme .rbc-calendar {
+  color: var(--cal-text);
+  background: transparent;
+}
+.calendar-theme .rbc-toolbar button,
+.calendar-theme .rbc-header,
+.calendar-theme .rbc-date-cell,
+.calendar-theme .rbc-off-range,
+.calendar-theme .rbc-off-range-bg {
+  color: var(--cal-text);
+}
+.calendar-theme .rbc-month-view,
+.calendar-theme .rbc-header,
+.calendar-theme .rbc-day-bg + .rbc-day-bg,
+.calendar-theme .rbc-month-row + .rbc-month-row {
+  border-color: var(--cal-border);
+}
+.calendar-theme .rbc-today {
+  background-color: rgb(16 185 129 / 0.08);
+}
+.calendar-theme .rbc-event {
+  border: none;
+  border-radius: 6px;
+  font-size: 12px;
+}

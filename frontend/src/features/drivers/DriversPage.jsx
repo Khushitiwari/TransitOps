@@ -1,8 +1,10 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Users } from 'lucide-react';
+import { Users, List, CalendarDays } from 'lucide-react';
 import PageHeader from '../../components/layout/PageHeader.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
+import Card from '../../components/ui/Card.jsx';
+import Button from '../../components/ui/Button.jsx';
 import { SkeletonTable } from '../../components/ui/Skeleton.jsx';
 import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
 import Input from '../../components/ui/Input.jsx';
@@ -69,7 +71,6 @@ export default function DriversPage() {
       if (editTarget) await editDriver(editTarget.id, data);
       else await addDriver(data);
     } catch (err) {
-      toast.error(getErrorMessage(err));
       throw err;
     } finally {
       setSaving(false);

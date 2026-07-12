@@ -1,6 +1,18 @@
 import 'dotenv/config';
 import bcrypt from 'bcrypt';
 import prisma from '../src/config/db.js';
+import { lookupStaticCity } from '../src/utils/geocode.js';
+
+const coordsFor = (source, destination) => {
+  const s = lookupStaticCity(source);
+  const d = lookupStaticCity(destination);
+  return {
+    sourceLat: s?.lat ?? null,
+    sourceLng: s?.lng ?? null,
+    destinationLat: d?.lat ?? null,
+    destinationLng: d?.lng ?? null,
+  };
+};
 
 async function main() {
   console.log('Seeding database...');
@@ -183,6 +195,7 @@ async function main() {
     data: {
       source: 'Mumbai',
       destination: 'Pune',
+      ...coordsFor('Mumbai', 'Pune'),
       vehicleId: truckAlpha.id,
       driverId: drivers[0].id,
       cargoWeight: 8000,
@@ -201,6 +214,7 @@ async function main() {
     data: {
       source: 'Delhi',
       destination: 'Jaipur',
+      ...coordsFor('Delhi', 'Jaipur'),
       vehicleId: vanBeta.id,
       driverId: sureshPatel.id,
       cargoWeight: 1200,
@@ -215,6 +229,7 @@ async function main() {
     data: {
       source: 'Bangalore',
       destination: 'Chennai',
+      ...coordsFor('Bangalore', 'Chennai'),
       vehicleId: vanEpsilon.id,
       driverId: drivers[0].id,
       cargoWeight: 1000,

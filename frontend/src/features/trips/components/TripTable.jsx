@@ -14,7 +14,7 @@ const columns = [
   { key: 'created', label: 'Created', sortKey: 'createdAt', sortable: true },
 ];
 
-export default function TripTable({ trips, sortBy, sortOrder, onSort, refetching }) {
+export default function TripTable({ trips, sortBy, sortOrder, onSort, refetching, onViewDetail }) {
   return (
     <Table columns={columns} sortBy={sortBy} sortOrder={sortOrder} onSort={onSort} loading={refetching}>
       {trips.map((trip, i) => (
@@ -23,7 +23,8 @@ export default function TripTable({ trips, sortBy, sortOrder, onSort, refetching
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: i * 0.03 }}
-          className={table.row}
+          className={`${table.row} cursor-pointer`}
+          onClick={() => onViewDetail?.(trip)}
         >
           <td className={`px-4 py-3 font-medium ${text.primary}`}>{trip.source}</td>
           <td className={`px-4 py-3 ${text.secondary}`}>{trip.destination}</td>

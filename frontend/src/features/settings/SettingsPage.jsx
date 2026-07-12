@@ -17,7 +17,7 @@ import {
   CURRENCY_OPTIONS,
   DISTANCE_UNIT_OPTIONS,
 } from '../../utils/rbacTable.js';
-import { border, text } from '../../utils/theme.js';
+import { text, border } from '../../utils/theme.js';
 
 const settingsSchema = z.object({
   depotName: z.string().min(1, 'Depot name is required'),

@@ -20,7 +20,7 @@ const schema = z.object({
 });
 
 export default function DriverFormModal({ open, onClose, onSubmit, driver, loading }) {
-  const { register, handleSubmit, reset, formState: { errors } } = useForm({
+  const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm({
     resolver: zodResolver(schema),
     values: driver ? {
       ...driver,
@@ -41,6 +41,8 @@ export default function DriverFormModal({ open, onClose, onSubmit, driver, loadi
     }
   };
 
+  const isSaving = loading || isSubmitting;
+
   return (
     <Modal open={open} onClose={onClose} title={driver ? 'Edit Driver' : 'Add Driver'} size="lg">
       <form onSubmit={handleSubmit(submit)} className="grid gap-4 sm:grid-cols-2">
@@ -58,7 +60,7 @@ export default function DriverFormModal({ open, onClose, onSubmit, driver, loadi
         </Select>
         <div className="sm:col-span-2 flex justify-end gap-3 pt-2">
           <Button variant="secondary" type="button" onClick={onClose}>Cancel</Button>
-          <Button type="submit" loading={loading}>{driver ? 'Update' : 'Create'}</Button>
+          <Button type="submit" loading={isSaving} disabled={isSaving}>{driver ? 'Update' : 'Create'}</Button>
         </div>
       </form>
     </Modal>

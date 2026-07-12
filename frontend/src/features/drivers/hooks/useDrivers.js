@@ -21,14 +21,9 @@ export function useDrivers() {
   });
 
   const addDriver = async (data) => {
-    try {
-      await createDriver(data);
-      toast.success('Driver added');
-      refetch();
-    } catch (err) {
-      toast.error(getErrorMessage(err));
-      throw err;
-    }
+    await createDriver(data);
+    toast.success('Driver added');
+    refetch();
   };
 
   const editDriver = async (id, data) => {

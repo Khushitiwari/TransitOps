@@ -1,10 +1,12 @@
 import { motion } from 'framer-motion';
-import { Truck, CheckCircle, Wrench, Route, Clock, Users, Gauge } from 'lucide-react';
+import { Truck, CheckCircle, Wrench, Route, Clock, Users } from 'lucide-react';
 import StatCard from '../../components/ui/StatCard.jsx';
 import Select from '../../components/ui/Select.jsx';
 import { SkeletonCards } from '../../components/ui/Skeleton.jsx';
 import FleetStatusChart from './components/FleetStatusChart.jsx';
-import TripsOverviewChart from './components/TripsOverviewChart.jsx';
+import FleetUtilizationGauge from './components/FleetUtilizationGauge.jsx';
+import TripsTrendChart from './components/TripsTrendChart.jsx';
+import ComplianceChart from './components/ComplianceChart.jsx';
 import DriverLeaderboard from './components/DriverLeaderboard.jsx';
 import ComplianceDashboardWidget from './components/ComplianceDashboardWidget.jsx';
 import { useDashboard } from './hooks/useDashboard.js';
@@ -18,11 +20,10 @@ const KPI_CATALOG = {
   activeTrips: { title: 'Active Trips', icon: Route, accent: 'text-blue-600', valueKey: 'activeTrips' },
   pendingTrips: { title: 'Pending Trips', icon: Clock, accent: 'text-amber-600', valueKey: 'pendingTrips' },
   driversOnDuty: { title: 'Drivers On Duty', icon: Users, accent: 'text-emerald-600', valueKey: 'driversOnDuty' },
-  fleetUtilization: { title: 'Fleet Utilization', icon: Gauge, accent: 'text-emerald-600', valueKey: 'fleetUtilization', suffix: '%' },
 };
 
 export default function DashboardPage() {
-  const { kpis, leaderboard, loading, filters, setFilters } = useDashboard();
+  const { kpis, analytics, leaderboard, loading, filters, setFilters, getSparkline, sparklineColors } = useDashboard();
   const { kpis: allowedKpis, charts: allowedCharts } = useDashboardConfig();
   const showCompliance = useCanViewComplianceWidget();
 
@@ -31,11 +32,13 @@ export default function DashboardPage() {
       const def = KPI_CATALOG[key];
       if (!def) return null;
       return {
+        key,
         title: def.title,
         value: kpis?.[def.valueKey],
         icon: def.icon,
         accent: def.accent,
-        suffix: def.suffix,
+        sparklineData: getSparkline(def.valueKey),
+        sparklineColor: sparklineColors[key],
       };
     })
     .filter(Boolean);
@@ -65,7 +68,7 @@ export default function DashboardPage() {
       {loading ? (
         <SkeletonCards count={Math.max(statItems.length, 2)} />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3">
           {statItems.map((item, i) => (
             <StatCard key={item.title} {...item} delay={i * 80} />
           ))}
@@ -73,9 +76,19 @@ export default function DashboardPage() {
       )}
 
       {!loading && kpis && allowedCharts.length > 0 && (
-        <div className={`grid gap-6 ${allowedCharts.length > 1 ? 'lg:grid-cols-2' : ''}`}>
-          {allowedCharts.includes('fleetStatus') && <FleetStatusChart kpis={kpis} />}
-          {allowedCharts.includes('tripsOverview') && <TripsOverviewChart kpis={kpis} />}
+        <div className="grid gap-6 lg:grid-cols-2">
+          {allowedCharts.includes('fleetStatus') && (
+            <FleetStatusChart fleetStatus={kpis.fleetStatus} />
+          )}
+          {allowedCharts.includes('fleetUtilization') && (
+            <FleetUtilizationGauge utilization={kpis.fleetUtilization} />
+          )}
+          {allowedCharts.includes('tripsTrend') && (
+            <TripsTrendChart tripsTrend={analytics?.tripsTrend} />
+          )}
+          {allowedCharts.includes('compliance') && (
+            <ComplianceChart compliance={analytics?.compliance} />
+          )}
         </div>
       )}
 
