@@ -3,7 +3,8 @@ import { AlertTriangle } from 'lucide-react';
 import Card from '../../../components/ui/Card.jsx';
 import Button from '../../../components/ui/Button.jsx';
 import { getComplianceAlerts, checkLicenseExpiry } from '../../../api/notifications.js';
-import { formatDate, isExpired, isExpiringSoon } from '../../../utils/format.js';
+import { formatDate } from '../../../utils/format.js';
+import { getLicenseComplianceStatus, LICENSE_STATUS_STYLES } from '../../../utils/compliance.js';
 import { getErrorMessage } from '../../../api/client.js';
 import { useCan } from '../../../utils/permissions.js';
 import toast from 'react-hot-toast';
@@ -20,9 +21,10 @@ export default function ComplianceAlertsWidget({ driversFallback = [] }) {
       const data = await getComplianceAlerts();
       setAlerts(data);
     } catch {
-      const fallback = driversFallback.filter((d) =>
-        isExpired(d.licenseExpiryDate) || isExpiringSoon(d.licenseExpiryDate)
-      );
+      const fallback = driversFallback.filter((d) => {
+        const status = getLicenseComplianceStatus(d.licenseExpiryDate);
+        return status === 'expired' || status === 'expiring';
+      });
       setAlerts(fallback);
     } finally {
       setLoading(false);
@@ -60,12 +62,13 @@ export default function ComplianceAlertsWidget({ driversFallback = [] }) {
       </div>
       <ul className="space-y-2">
         {alerts.slice(0, 5).map((d) => {
-          const expired = isExpired(d.licenseExpiryDate);
+          const licenseStatus = getLicenseComplianceStatus(d.licenseExpiryDate);
+          const style = LICENSE_STATUS_STYLES[licenseStatus];
           return (
             <li key={d.id} className="flex items-center justify-between text-sm">
               <span className={`font-medium ${text.primary}`}>{d.name}</span>
-              <span className={expired ? 'text-red-600 dark:text-red-400' : 'text-amber-600 dark:text-amber-400'}>
-                {d.licenseNumber} — {expired ? 'Expired' : 'Expiring'} {formatDate(d.licenseExpiryDate)}
+              <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${style.bg} ${style.text}`}>
+                {d.licenseNumber} — {style.label} {formatDate(d.licenseExpiryDate)}
               </span>
             </li>
           );

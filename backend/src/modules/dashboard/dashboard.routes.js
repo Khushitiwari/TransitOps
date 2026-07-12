@@ -17,4 +17,6 @@ router.get(
 
 router.get('/leaderboard', asyncHandler(dashboardController.getLeaderboard));
 
+router.get('/compliance', asyncHandler(dashboardController.getComplianceStats));
+
 export default router;

@@ -12,4 +12,9 @@ const getLeaderboard = async (_req, res) => {
   sendSuccess(res, leaderboard);
 };
 
-export { getKpis, getLeaderboard };
+const getComplianceStats = async (_req, res) => {
+  const stats = await dashboardService.getComplianceStats();
+  sendSuccess(res, stats);
+};
+
+export { getKpis, getLeaderboard, getComplianceStats };

@@ -6,9 +6,10 @@ import { SkeletonCards } from '../../components/ui/Skeleton.jsx';
 import FleetStatusChart from './components/FleetStatusChart.jsx';
 import TripsOverviewChart from './components/TripsOverviewChart.jsx';
 import DriverLeaderboard from './components/DriverLeaderboard.jsx';
+import ComplianceDashboardWidget from './components/ComplianceDashboardWidget.jsx';
 import { useDashboard } from './hooks/useDashboard.js';
 import { VEHICLE_STATUS } from '../../utils/constants.js';
-import { useDashboardConfig } from '../../utils/permissions.js';
+import { useDashboardConfig, useCanViewComplianceWidget } from '../../utils/permissions.js';
 
 const KPI_CATALOG = {
   activeVehicles: { title: 'Active Vehicles', icon: Truck, accent: 'text-blue-600', valueKey: 'activeVehicles' },
@@ -23,6 +24,7 @@ const KPI_CATALOG = {
 export default function DashboardPage() {
   const { kpis, leaderboard, loading, filters, setFilters } = useDashboard();
   const { kpis: allowedKpis, charts: allowedCharts } = useDashboardConfig();
+  const showCompliance = useCanViewComplianceWidget();
 
   const statItems = allowedKpis
     .map((key) => {
@@ -76,6 +78,8 @@ export default function DashboardPage() {
           {allowedCharts.includes('tripsOverview') && <TripsOverviewChart kpis={kpis} />}
         </div>
       )}
+
+      {showCompliance && <ComplianceDashboardWidget />}
 
       <DriverLeaderboard drivers={leaderboard} loading={loading} />
     </motion.div>

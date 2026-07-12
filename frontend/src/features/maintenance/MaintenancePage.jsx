@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Wrench } from 'lucide-react';
+import { Wrench, Pencil, Trash2 } from 'lucide-react';
 import PageHeader from '../../components/layout/PageHeader.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import Table from '../../components/ui/Table.jsx';
@@ -31,25 +31,52 @@ export default function MaintenancePage() {
 
   const canCreate = useCan('maintenance', 'create');
   const canEdit = useCan('maintenance', 'edit');
+  const canDelete = useCan('maintenance', 'delete');
   const viewOnly = useIsViewOnly('maintenance');
-  const { logs, vehicles, loading, createLog, closeLog } = useMaintenance();
+
+  const { logs, vehicles, loading, createLog, updateLog, closeLog, removeLog } = useMaintenance();
   const [formOpen, setFormOpen] = useState(false);
+  const [editTarget, setEditTarget] = useState(null);
   const [closeTarget, setCloseTarget] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const [saving, setSaving] = useState(false);
   const [initialVehicleId, setInitialVehicleId] = useState('');
 
   useEffect(() => {
     if (prefillVehicleId && canCreate) {
       setInitialVehicleId(prefillVehicleId);
+      setEditTarget(null);
       setFormOpen(true);
       setSearchParams({}, { replace: true });
     }
   }, [prefillVehicleId, canCreate, setSearchParams]);
 
-  const handleCreate = async (data) => {
+  const openCreate = () => {
+    setEditTarget(null);
+    setInitialVehicleId('');
+    setFormOpen(true);
+  };
+
+  const openEdit = (log) => {
+    setEditTarget(log);
+    setInitialVehicleId('');
+    setFormOpen(true);
+  };
+
+  const closeForm = () => {
+    setFormOpen(false);
+    setEditTarget(null);
+    setInitialVehicleId('');
+  };
+
+  const handleSubmit = async (data) => {
     setSaving(true);
     try {
-      await createLog({ ...data, cost: Number(data.cost) });
+      if (editTarget) {
+        await updateLog(editTarget.id, { ...data, cost: Number(data.cost) });
+      } else {
+        await createLog({ ...data, cost: Number(data.cost) });
+      }
     } catch (err) {
       toast.error(getErrorMessage(err));
       throw err;
@@ -58,21 +85,28 @@ export default function MaintenancePage() {
     }
   };
 
-  const closeForm = () => {
-    setFormOpen(false);
-    setInitialVehicleId('');
-  };
-
   return (
     <div>
-      <PageHeader title="Maintenance" subtitle="Track vehicle service records" viewOnly={viewOnly} actionLabel={canCreate ? 'New Record' : undefined} onAction={canCreate ? () => setFormOpen(true) : undefined} />
+      <PageHeader
+        title="Maintenance"
+        subtitle="Track vehicle service records"
+        viewOnly={viewOnly}
+        actionLabel={canCreate ? 'New Record' : undefined}
+        onAction={canCreate ? openCreate : undefined}
+      />
 
       {loading ? <SkeletonTable /> : logs.length === 0 ? (
-        <EmptyState icon={Wrench} title="No maintenance records" message="Create a record when a vehicle needs service." actionLabel={canCreate ? 'New Record' : undefined} onAction={canCreate ? () => setFormOpen(true) : undefined} />
+        <EmptyState
+          icon={Wrench}
+          title="No maintenance records"
+          message="Create a record when a vehicle needs service."
+          actionLabel={canCreate ? 'New Record' : undefined}
+          onAction={canCreate ? openCreate : undefined}
+        />
       ) : (
         <Table columns={columns}>
           {logs.map((log) => (
-            <tr key={log.id} className="hover:bg-slate-50/80">
+            <tr key={log.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50">
               <td className="px-4 py-3 font-medium">{log.vehicle?.name || log.vehicle?.registrationNumber}</td>
               <td className="px-4 py-3">{log.type}</td>
               <td className="px-4 py-3">{formatCurrency(log.cost)}</td>
@@ -80,9 +114,21 @@ export default function MaintenancePage() {
               <td className="px-4 py-3">{formatDate(log.startDate)}</td>
               <td className="px-4 py-3">{formatDate(log.endDate)}</td>
               <td className="px-4 py-3">
-                {canEdit && log.status === 'ACTIVE' && (
-                  <Button size="sm" onClick={() => setCloseTarget(log)}>Close Record</Button>
-                )}
+                <div className="flex flex-wrap gap-1">
+                  {canEdit && log.status === 'ACTIVE' && (
+                    <>
+                      <Button variant="ghost" size="sm" onClick={() => openEdit(log)} title="Edit record">
+                        <Pencil size={16} />
+                      </Button>
+                      <Button size="sm" onClick={() => setCloseTarget(log)}>Close Record</Button>
+                    </>
+                  )}
+                  {canDelete && (
+                    <Button variant="ghost" size="sm" onClick={() => setDeleteTarget(log)} title="Delete record">
+                      <Trash2 size={16} className="text-red-500" />
+                    </Button>
+                  )}
+                </div>
               </td>
             </tr>
           ))}
@@ -92,11 +138,13 @@ export default function MaintenancePage() {
       <MaintenanceFormModal
         open={formOpen}
         onClose={closeForm}
-        onSubmit={handleCreate}
+        onSubmit={handleSubmit}
         vehicles={vehicles}
         loading={saving}
         initialVehicleId={initialVehicleId}
+        record={editTarget}
       />
+
       <ConfirmModal
         open={!!closeTarget}
         onClose={() => setCloseTarget(null)}
@@ -109,6 +157,27 @@ export default function MaintenancePage() {
           try {
             await closeLog(closeTarget.id);
             setCloseTarget(null);
+          } catch (err) {
+            toast.error(getErrorMessage(err));
+          } finally {
+            setSaving(false);
+          }
+        }}
+      />
+
+      <ConfirmModal
+        open={!!deleteTarget}
+        onClose={() => setDeleteTarget(null)}
+        title="Delete Maintenance Record"
+        message={`Delete ${deleteTarget?.type} record for ${deleteTarget?.vehicle?.name}?${deleteTarget?.status === 'ACTIVE' ? ' The vehicle will be restored to Available.' : ''}`}
+        confirmLabel="Delete"
+        variant="danger"
+        loading={saving}
+        onConfirm={async () => {
+          setSaving(true);
+          try {
+            await removeLog(deleteTarget.id);
+            setDeleteTarget(null);
           } catch (err) {
             toast.error(getErrorMessage(err));
           } finally {
