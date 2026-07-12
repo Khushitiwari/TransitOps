@@ -3,7 +3,8 @@ import { useAuthStore } from '../store/authStore.js';
 import { ROUTES } from '../utils/constants.js';
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:3000/api',
+  // Default to relative /api so Vite's dev proxy handles requests (avoids CORS when port != 5173)
+  baseURL: import.meta.env.VITE_API_URL || '/api',
   headers: { 'Content-Type': 'application/json' },
 });
 

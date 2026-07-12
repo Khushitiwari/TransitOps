@@ -16,7 +16,9 @@ import { getErrorMessage } from '../../../api/client.js';
 import toast from 'react-hot-toast';
 import { text } from '../../../utils/theme.js';
 
-const API_BASE = (import.meta.env.VITE_API_URL || 'http://localhost:3000/api').replace(/\/api$/, '');
+const API_BASE = import.meta.env.VITE_API_URL
+  ? import.meta.env.VITE_API_URL.replace(/\/api$/, '')
+  : '';
 
 export default function VehicleDetailModal({ open, onClose, vehicle, canUploadDocs, canDeleteDocs }) {
   const [tab, setTab] = useState('details');

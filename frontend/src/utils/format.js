@@ -37,6 +37,8 @@ export const getInitials = (name) =>
 export const getAvatarUrl = (avatarUrl) => {
   if (!avatarUrl) return null;
   if (avatarUrl.startsWith('http')) return avatarUrl;
-  const base = (import.meta.env.VITE_API_URL || 'http://localhost:3000/api').replace(/\/api$/, '');
+  const base = import.meta.env.VITE_API_URL
+    ? import.meta.env.VITE_API_URL.replace(/\/api$/, '')
+    : '';
   return `${base}${avatarUrl}`;
 };
