@@ -3,9 +3,11 @@ import { getFuelLogs, createFuelLog } from '../../../api/fuel.js';
 import { getExpenses, createExpense } from '../../../api/expenses.js';
 import { getVehicles, getVehicleCostSummary } from '../../../api/vehicles.js';
 import { getErrorMessage } from '../../../api/client.js';
+import { useCan } from '../../../utils/permissions.js';
 import toast from 'react-hot-toast';
 
 export function useFuelExpenses() {
+  const canViewCost = useCan('vehicles', 'view-cost-summary');
   const [fuelLogs, setFuelLogs] = useState([]);
   const [expenses, setExpenses] = useState([]);
   const [vehicles, setVehicles] = useState([]);
@@ -34,9 +36,9 @@ export function useFuelExpenses() {
   useEffect(() => { fetchAll(); }, [fetchAll]);
 
   useEffect(() => {
-    if (!selectedVehicle) { setCostSummary(null); return; }
+    if (!selectedVehicle || !canViewCost) { setCostSummary(null); return; }
     getVehicleCostSummary(selectedVehicle).then(setCostSummary).catch((err) => toast.error(getErrorMessage(err)));
-  }, [selectedVehicle]);
+  }, [selectedVehicle, canViewCost]);
 
   const addFuel = async (data) => { await createFuelLog(data); toast.success('Fuel log added'); fetchAll(); };
   const addExpense = async (data) => { await createExpense(data); toast.success('Expense added'); fetchAll(); };

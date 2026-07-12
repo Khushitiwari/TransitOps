@@ -11,7 +11,7 @@ import ComplianceAlertsWidget from './components/ComplianceAlertsWidget.jsx';
 import DriverFormModal, { DriverStatusModal } from './components/DriverFormModal.jsx';
 import { useDrivers } from './hooks/useDrivers.js';
 import { DRIVER_STATUS } from '../../utils/constants.js';
-import { useCan } from '../../utils/permissions.js';
+import { useCan, useIsViewOnly } from '../../utils/permissions.js';
 import { getErrorMessage } from '../../api/client.js';
 import toast from 'react-hot-toast';
 
@@ -20,6 +20,7 @@ export default function DriversPage() {
   const canEdit = useCan('drivers', 'edit');
   const canDelete = useCan('drivers', 'delete');
   const canEditStatus = useCan('drivers', 'edit-status');
+  const viewOnly = useIsViewOnly('drivers');
 
   const {
     drivers, loading, filters, setFilters, sortBy, sortOrder, toggleSort,
@@ -59,7 +60,7 @@ export default function DriversPage() {
 
   return (
     <div>
-      <PageHeader title="Driver Management" subtitle="Track licenses, safety scores, and availability" actionLabel={canCreate ? 'Add Driver' : undefined} onAction={canCreate ? () => { setEditTarget(null); setFormOpen(true); } : undefined} />
+      <PageHeader title="Driver Management" subtitle="Track licenses, safety scores, and availability" viewOnly={viewOnly} actionLabel={canCreate ? 'Add Driver' : undefined} onAction={canCreate ? () => { setEditTarget(null); setFormOpen(true); } : undefined} />
 
       <ComplianceAlertsWidget driversFallback={drivers} />
 

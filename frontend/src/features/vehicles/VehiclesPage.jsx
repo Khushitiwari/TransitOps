@@ -10,9 +10,10 @@ import VehicleFormModal from './components/VehicleFormModal.jsx';
 import VehicleDetailModal from './components/VehicleDetailModal.jsx';
 import CostSummaryModal from './components/CostSummaryModal.jsx';
 import { useVehicles } from './hooks/useVehicles.js';
-import { useCan } from '../../utils/permissions.js';
+import { useCan, useIsViewOnly } from '../../utils/permissions.js';
 
 export default function VehiclesPage() {
+  const viewOnly = useIsViewOnly('vehicles');
   const canCreate = useCan('vehicles', 'create');
   const canEdit = useCan('vehicles', 'edit');
   const canDelete = useCan('vehicles', 'delete');
@@ -47,6 +48,7 @@ export default function VehiclesPage() {
       <PageHeader
         title="Vehicle Registry"
         subtitle="Manage fleet vehicles and track status"
+        viewOnly={viewOnly}
         actionLabel={canCreate ? 'Add Vehicle' : undefined}
         onAction={canCreate ? () => { setEditTarget(null); setFormOpen(true); } : undefined}
       />

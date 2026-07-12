@@ -4,13 +4,10 @@ import {
   LayoutDashboard, Truck, Users, Route, Wrench, Droplets, BarChart3, ChevronLeft, ChevronRight,
 } from 'lucide-react';
 import { NAV_ITEMS, ROUTES } from '../../utils/constants.js';
-import { useVisibleNavItems } from '../../utils/permissions.js';
 
 const iconMap = { LayoutDashboard, Truck, Users, Route, Wrench, Fuel: Droplets, BarChart3 };
 
 export default function Sidebar({ collapsed, onToggle }) {
-  const visibleItems = useVisibleNavItems();
-
   return (
     <aside className={`fixed left-0 top-0 z-40 flex h-screen flex-col bg-slate-900 text-white transition-all duration-300 ${collapsed ? 'w-[72px]' : 'w-64'}`}>
       <div className="flex h-16 items-center gap-3 border-b border-slate-800 px-4">
@@ -18,8 +15,8 @@ export default function Sidebar({ collapsed, onToggle }) {
         {!collapsed && <span className="text-lg font-semibold tracking-tight">TransitOps</span>}
       </div>
 
-      <nav className="flex flex-1 flex-col justify-start gap-1 p-3 pt-4">
-        {visibleItems.map((item) => {
+      <nav className="flex-1 space-y-1 p-3">
+        {NAV_ITEMS.map((item) => {
           const Icon = iconMap[item.icon];
           return (
             <NavLink
