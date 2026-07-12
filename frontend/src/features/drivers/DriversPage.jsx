@@ -13,8 +13,6 @@ import DriverFormModal, { DriverStatusModal } from './components/DriverFormModal
 import { useDrivers } from './hooks/useDrivers.js';
 import { DRIVER_STATUS } from '../../utils/constants.js';
 import { useCan, useIsViewOnly } from '../../utils/permissions.js';
-import { getErrorMessage } from '../../api/client.js';
-import toast from 'react-hot-toast';
 
 export default function DriversPage() {
   const [searchParams] = useSearchParams();
@@ -42,7 +40,6 @@ export default function DriversPage() {
       if (editTarget) await editDriver(editTarget.id, data);
       else await addDriver(data);
     } catch (err) {
-      toast.error(getErrorMessage(err));
       throw err;
     } finally {
       setSaving(false);
