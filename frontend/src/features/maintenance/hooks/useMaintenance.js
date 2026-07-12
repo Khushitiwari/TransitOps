@@ -1,5 +1,11 @@
 import { useState, useEffect, useCallback } from 'react';
-import { getMaintenanceLogs, createMaintenanceLog, closeMaintenanceLog } from '../../../api/maintenance.js';
+import {
+  getMaintenanceLogs,
+  createMaintenanceLog,
+  updateMaintenanceLog,
+  closeMaintenanceLog,
+  deleteMaintenanceLog,
+} from '../../../api/maintenance.js';
 import { getVehicles } from '../../../api/vehicles.js';
 import { getErrorMessage } from '../../../api/client.js';
 import toast from 'react-hot-toast';
@@ -35,16 +41,26 @@ export function useMaintenance() {
   const createLog = async (data) => {
     await createMaintenanceLog(data);
     toast.success('Maintenance record created');
+    await Promise.all([fetchLogs(), fetchVehicles()]);
+  };
+
+  const updateLog = async (id, data) => {
+    await updateMaintenanceLog(id, data);
+    toast.success('Maintenance record updated');
     fetchLogs();
-    fetchVehicles();
   };
 
   const closeLog = async (id) => {
     await closeMaintenanceLog(id);
     toast.success('Maintenance record closed');
-    fetchLogs();
-    fetchVehicles();
+    await Promise.all([fetchLogs(), fetchVehicles()]);
   };
 
-  return { logs, vehicles, loading, createLog, closeLog, refetch: fetchLogs };
+  const removeLog = async (id) => {
+    await deleteMaintenanceLog(id);
+    toast.success('Maintenance record deleted');
+    await Promise.all([fetchLogs(), fetchVehicles()]);
+  };
+
+  return { logs, vehicles, loading, createLog, updateLog, closeLog, removeLog, refetch: fetchLogs };
 }

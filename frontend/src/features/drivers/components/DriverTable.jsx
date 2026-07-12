@@ -1,11 +1,12 @@
 import { useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { AlertTriangle, Pencil, Trash2 } from 'lucide-react';
+import { AlertTriangle, Pencil, Trash2, Shield } from 'lucide-react';
 import Table from '../../../components/ui/Table.jsx';
 import StatusBadge from '../../../components/ui/StatusBadge.jsx';
 import ProgressBar from '../../../components/ui/ProgressBar.jsx';
 import Button from '../../../components/ui/Button.jsx';
-import { formatDate, isExpired, isExpiringSoon } from '../../../utils/format.js';
+import { formatDate } from '../../../utils/format.js';
+import { getLicenseComplianceStatus, LICENSE_STATUS_STYLES } from '../../../utils/compliance.js';
 import { text, table } from '../../../utils/theme.js';
 
 const columns = [
@@ -20,7 +21,9 @@ const columns = [
 ];
 
 export default function DriverTable({
-  drivers, onEdit, onDelete, onStatusChange, canEdit, canDelete, canEditStatus, sortBy, sortOrder, onSort, highlightId, refetching,
+  drivers, onEdit, onDelete, onStatusChange, onSafetyScoreChange,
+  canEdit, canDelete, canEditStatus, canEditSafetyScore,
+  sortBy, sortOrder, onSort, highlightId, refetching,
 }) {
   useEffect(() => {
     if (highlightId) {
@@ -32,9 +35,9 @@ export default function DriverTable({
   return (
     <Table columns={columns} sortBy={sortBy} sortOrder={sortOrder} onSort={onSort} loading={refetching}>
       {drivers.map((d, i) => {
-        const expired = d.isLicenseExpired || isExpired(d.licenseExpiryDate);
-        const expiring = !expired && isExpiringSoon(d.licenseExpiryDate);
-        const flagged = expired || d.status === 'SUSPENDED';
+        const licenseStatus = getLicenseComplianceStatus(d.licenseExpiryDate);
+        const licenseStyle = LICENSE_STATUS_STYLES[licenseStatus];
+        const flagged = licenseStatus === 'expired' || d.status === 'SUSPENDED';
 
         return (
           <motion.tr
@@ -43,7 +46,7 @@ export default function DriverTable({
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: i * 0.03 }}
-            className={`${table.row} ${flagged ? 'border-l-4 border-l-red-500 bg-red-50/30 dark:bg-red-950/20' : ''} ${highlightId === d.id ? 'ring-2 ring-emerald-500/50 bg-emerald-50/40 dark:bg-emerald-950/30' : ''}`}
+            className={`${table.row} ${flagged ? 'border-l-4 border-l-red-500 bg-red-50/30 dark:bg-red-950/20' : licenseStatus === 'expiring' ? 'border-l-4 border-l-amber-400 bg-amber-50/20 dark:bg-amber-950/10' : ''} ${highlightId === d.id ? 'ring-2 ring-emerald-500/50 bg-emerald-50/40 dark:bg-emerald-950/30' : ''}`}
           >
             <td className="px-4 py-3">
               <div className={`flex items-center gap-2 font-medium ${text.primary}`}>
@@ -53,10 +56,12 @@ export default function DriverTable({
             </td>
             <td className={`px-4 py-3 ${text.secondary}`}>{d.licenseNumber}</td>
             <td className={`px-4 py-3 ${text.secondary}`}>{d.licenseCategory}</td>
-            <td className={`px-4 py-3 ${expired ? 'font-medium text-red-600 dark:text-red-400' : expiring ? 'text-amber-600 dark:text-amber-400' : text.secondary}`}>
-              {formatDate(d.licenseExpiryDate)}
-              {expired && ' (Expired)'}
-              {expiring && ' (Soon)'}
+            <td className={`px-4 py-3 font-medium ${licenseStyle.text}`}>
+              <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs ${licenseStyle.bg} ${licenseStyle.text}`}>
+                {formatDate(d.licenseExpiryDate)}
+                {' · '}
+                {licenseStyle.label}
+              </span>
             </td>
             <td className={`px-4 py-3 ${text.secondary}`}>{d.contactNumber}</td>
             <td className="px-4 py-3 w-32"><ProgressBar value={d.safetyScore} /></td>
@@ -66,6 +71,11 @@ export default function DriverTable({
                 {canEdit && <Button variant="ghost" size="sm" onClick={() => onEdit(d)}><Pencil size={16} /></Button>}
                 {canEditStatus && (
                   <Button variant="ghost" size="sm" onClick={() => onStatusChange(d)}>Status</Button>
+                )}
+                {canEditSafetyScore && (
+                  <Button variant="ghost" size="sm" onClick={() => onSafetyScoreChange(d)} title="Edit safety score">
+                    <Shield size={16} className="text-emerald-600" />
+                  </Button>
                 )}
                 {canDelete && <Button variant="ghost" size="sm" onClick={() => onDelete(d)}><Trash2 size={16} className="text-red-500" /></Button>}
               </div>

@@ -28,6 +28,7 @@ const updateDriverStatusSchema = z.object({
 const driverQuerySchema = z.object({
   status: driverStatusEnum.optional(),
   search: z.string().optional(),
+  compliance: z.enum(['valid', 'expiring_soon', 'expired', 'suspended', 'low_safety_score']).optional(),
   sortBy: z.enum(['createdAt', 'name', 'licenseNumber', 'licenseExpiryDate', 'safetyScore', 'status']).optional(),
   sortOrder: z.enum(['asc', 'desc']).optional(),
   page: z.string().optional(),

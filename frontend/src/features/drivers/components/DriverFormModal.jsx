@@ -54,7 +54,7 @@ export default function DriverFormModal({ open, onClose, onSubmit, driver, loadi
         </Select>
         <Input label="License Expiry" type="date" error={errors.licenseExpiryDate?.message} {...register('licenseExpiryDate')} />
         <Input label="Contact" error={errors.contactNumber?.message} {...register('contactNumber')} />
-        <Input label="Safety Score" type="number" {...register('safetyScore')} />
+        <Input label="Safety Score" type="number" min={0} max={100} {...register('safetyScore')} />
         <Select label="Status" {...register('status')}>
           {Object.values(DRIVER_STATUS).map((s) => <option key={s} value={s}>{s.replace('_', ' ')}</option>)}
         </Select>
@@ -67,9 +67,14 @@ export default function DriverFormModal({ open, onClose, onSubmit, driver, loadi
   );
 }
 
+const statusSchema = z.object({
+  status: z.string().min(1),
+});
+
 export function DriverStatusModal({ open, onClose, onSubmit, driver, loading }) {
   const { register, handleSubmit } = useForm({
-    values: { status: driver?.status || 'AVAILABLE', safetyScore: driver?.safetyScore || 100 },
+    resolver: zodResolver(statusSchema),
+    values: { status: driver?.status || 'AVAILABLE' },
   });
 
   return (
@@ -78,10 +83,59 @@ export function DriverStatusModal({ open, onClose, onSubmit, driver, loading }) 
         <Select label="Status" {...register('status')}>
           {Object.values(DRIVER_STATUS).map((s) => <option key={s} value={s}>{s.replace('_', ' ')}</option>)}
         </Select>
-        <Input label="Safety Score" type="number" {...register('safetyScore')} />
         <div className="flex justify-end gap-3">
           <Button variant="secondary" type="button" onClick={onClose}>Cancel</Button>
           <Button type="submit" loading={loading}>Update</Button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+const safetySchema = z.object({
+  safetyScore: z.coerce.number().int().min(0).max(100),
+});
+
+export function SafetyScoreModal({ open, onClose, onSubmit, driver, loading }) {
+  const { register, handleSubmit, watch, setValue } = useForm({
+    resolver: zodResolver(safetySchema),
+    values: { safetyScore: driver?.safetyScore ?? 100 },
+  });
+
+  const score = watch('safetyScore');
+
+  return (
+    <Modal open={open} onClose={onClose} title={`Safety Score — ${driver?.name || ''}`} size="sm">
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+        <div>
+          <div className="mb-2 flex items-center justify-between">
+            <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Safety Score</label>
+            <span className="text-lg font-bold tabular-nums text-emerald-600 dark:text-emerald-400">{Number(score) || 0}</span>
+          </div>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={1}
+            className="w-full accent-emerald-600"
+            {...register('safetyScore')}
+            onChange={(e) => setValue('safetyScore', Number(e.target.value), { shouldValidate: true })}
+          />
+          <div className="mt-1 flex justify-between text-xs text-slate-500">
+            <span>0 — High risk</span>
+            <span>100 — Excellent</span>
+          </div>
+        </div>
+        <Input
+          label="Exact value (0–100)"
+          type="number"
+          min={0}
+          max={100}
+          {...register('safetyScore')}
+        />
+        <div className="flex justify-end gap-3">
+          <Button variant="secondary" type="button" onClick={onClose}>Cancel</Button>
+          <Button type="submit" loading={loading}>Save Score</Button>
         </div>
       </form>
     </Modal>
