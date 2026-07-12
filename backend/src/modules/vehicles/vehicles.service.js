@@ -1,13 +1,19 @@
 import { VEHICLE_STATUS } from '../../utils/constants.js';
 import { parsePagination, buildPaginationMeta } from '../../utils/pagination.js';
+import { parseOrderBy } from '../../utils/sorting.js';
 import prisma from '../../config/db.js';
 import ApiError from '../../utils/ApiError.js';
+
+const VEHICLE_SORT_FIELDS = ['createdAt', 'registrationNumber', 'name', 'type', 'status', 'region', 'odometer', 'acquisitionCost'];
 
 const buildVehicleFilters = (filters) => {
   const where = {};
   if (filters.status) where.status = filters.status;
   if (filters.type) where.type = filters.type;
   if (filters.region) where.region = filters.region;
+  if (filters.search) {
+    where.registrationNumber = { contains: filters.search, mode: 'insensitive' };
+  }
   return where;
 };
 
@@ -27,7 +33,12 @@ const getVehicles = async (filters, pagination) => {
   const { page, limit, skip } = pagination;
 
   const [vehicles, total] = await Promise.all([
-    prisma.vehicle.findMany({ where, skip, take: limit, orderBy: { createdAt: 'desc' } }),
+    prisma.vehicle.findMany({
+      where,
+      skip,
+      take: limit,
+      orderBy: parseOrderBy(filters, VEHICLE_SORT_FIELDS),
+    }),
     prisma.vehicle.count({ where }),
   ]);
 

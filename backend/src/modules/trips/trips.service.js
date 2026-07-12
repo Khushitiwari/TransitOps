@@ -3,8 +3,30 @@ import { VEHICLE_STATUS,
   TRIP_STATUS, } from '../../utils/constants.js';
 import { isLicenseExpired } from '../drivers/drivers.service.js';
 import { parsePagination, buildPaginationMeta } from '../../utils/pagination.js';
+import { parseOrderBy } from '../../utils/sorting.js';
 import prisma from '../../config/db.js';
 import ApiError from '../../utils/ApiError.js';
+
+const TRIP_SORT_FIELDS = ['createdAt', 'status', 'source', 'destination', 'plannedDistance', 'revenue', 'dispatchedAt', 'completedAt'];
+
+const buildTripFilters = (filters) => {
+  const where = {};
+  if (filters.status) where.status = filters.status;
+  if (filters.vehicleId) where.vehicleId = filters.vehicleId;
+  if (filters.driverId) where.driverId = filters.driverId;
+  if (filters.startDate || filters.endDate) {
+    where.createdAt = {};
+    if (filters.startDate) where.createdAt.gte = filters.startDate;
+    if (filters.endDate) where.createdAt.lte = filters.endDate;
+  }
+  if (filters.search) {
+    where.OR = [
+      { source: { contains: filters.search, mode: 'insensitive' } },
+      { destination: { contains: filters.search, mode: 'insensitive' } },
+    ];
+  }
+  return where;
+};
 
 const validateVehicleForTrip = (vehicle) => {
   if (!vehicle) throw new ApiError(404, 'Vehicle not found');
@@ -179,16 +201,7 @@ const cancelTrip = async (tripId) => {
 };
 
 const getTrips = async (filters, pagination) => {
-  const where = {};
-  if (filters.status) where.status = filters.status;
-  if (filters.vehicleId) where.vehicleId = filters.vehicleId;
-  if (filters.driverId) where.driverId = filters.driverId;
-  if (filters.startDate || filters.endDate) {
-    where.createdAt = {};
-    if (filters.startDate) where.createdAt.gte = filters.startDate;
-    if (filters.endDate) where.createdAt.lte = filters.endDate;
-  }
-
+  const where = buildTripFilters(filters);
   const { page, limit, skip } = pagination;
 
   const [trips, total] = await Promise.all([
@@ -196,7 +209,7 @@ const getTrips = async (filters, pagination) => {
       where,
       skip,
       take: limit,
-      orderBy: { createdAt: 'desc' },
+      orderBy: parseOrderBy(filters, TRIP_SORT_FIELDS),
       include: {
         vehicle: { select: { id: true, name: true, registrationNumber: true } },
         driver: { select: { id: true, name: true } },

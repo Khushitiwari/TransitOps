@@ -1,7 +1,22 @@
 import { DRIVER_STATUS } from '../../utils/constants.js';
 import { parsePagination, buildPaginationMeta } from '../../utils/pagination.js';
+import { parseOrderBy } from '../../utils/sorting.js';
 import prisma from '../../config/db.js';
 import ApiError from '../../utils/ApiError.js';
+
+const DRIVER_SORT_FIELDS = ['createdAt', 'name', 'licenseNumber', 'licenseExpiryDate', 'safetyScore', 'status'];
+
+const buildDriverFilters = (filters) => {
+  const where = {};
+  if (filters.status) where.status = filters.status;
+  if (filters.search) {
+    where.OR = [
+      { name: { contains: filters.search, mode: 'insensitive' } },
+      { licenseNumber: { contains: filters.search, mode: 'insensitive' } },
+    ];
+  }
+  return where;
+};
 
 const isLicenseExpired = (licenseExpiryDate) => new Date(licenseExpiryDate) <= new Date();
 
@@ -23,12 +38,16 @@ const createDriver = async (data) => {
 };
 
 const getDrivers = async (filters, pagination) => {
-  const where = {};
-  if (filters.status) where.status = filters.status;
+  const where = buildDriverFilters(filters);
   const { page, limit, skip } = pagination;
 
   const [drivers, total] = await Promise.all([
-    prisma.driver.findMany({ where, skip, take: limit, orderBy: { createdAt: 'desc' } }),
+    prisma.driver.findMany({
+      where,
+      skip,
+      take: limit,
+      orderBy: parseOrderBy(filters, DRIVER_SORT_FIELDS),
+    }),
     prisma.driver.count({ where }),
   ]);
 

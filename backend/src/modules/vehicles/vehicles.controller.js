@@ -1,6 +1,7 @@
 import { sendSuccess } from '../../utils/response.js';
 import { parsePagination } from '../../utils/pagination.js';
 import * as vehiclesService from './vehicles.service.js';
+import * as documentsService from './vehicles.documents.service.js';
 
 const createVehicle = async (req, res) => {
   const vehicle = await vehiclesService.createVehicle(req.body);
@@ -38,4 +39,22 @@ const getVehicleCostSummary = async (req, res) => {
   sendSuccess(res, summary);
 };
 
-export { createVehicle, getVehicles, getAvailableVehicles, getVehicleById, updateVehicle, deleteVehicle, getVehicleCostSummary };
+const getVehicleDocuments = async (req, res) => {
+  const docs = await documentsService.getVehicleDocuments(req.params.id);
+  sendSuccess(res, docs);
+};
+
+const uploadVehicleDocument = async (req, res) => {
+  const doc = await documentsService.createVehicleDocument(req.params.id, req.body, req.file);
+  sendSuccess(res, doc, 'Document uploaded', 201);
+};
+
+const deleteVehicleDocument = async (req, res) => {
+  await documentsService.deleteVehicleDocument(req.params.id, req.params.docId);
+  sendSuccess(res, null, 'Document deleted');
+};
+
+export {
+  createVehicle, getVehicles, getAvailableVehicles, getVehicleById, updateVehicle, deleteVehicle,
+  getVehicleCostSummary, getVehicleDocuments, uploadVehicleDocument, deleteVehicleDocument,
+};
