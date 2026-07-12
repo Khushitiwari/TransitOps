@@ -82,4 +82,32 @@ const getDriverLeaderboard = async () => {
     .slice(0, 5);
 };
 
-export { getDashboardKpis, getDriverLeaderboard };
+const getComplianceStats = async () => {
+  const now = new Date();
+  const threshold = new Date();
+  threshold.setDate(threshold.getDate() + 30);
+
+  const [valid, expiringSoon, expired, suspended] = await Promise.all([
+    prisma.driver.count({
+      where: {
+        licenseExpiryDate: { gt: threshold },
+        status: { not: DRIVER_STATUS.SUSPENDED },
+      },
+    }),
+    prisma.driver.count({
+      where: {
+        licenseExpiryDate: { gt: now, lte: threshold },
+      },
+    }),
+    prisma.driver.count({
+      where: { licenseExpiryDate: { lte: now } },
+    }),
+    prisma.driver.count({
+      where: { status: DRIVER_STATUS.SUSPENDED },
+    }),
+  ]);
+
+  return { valid, expiringSoon, expired, suspended };
+};
+
+export { getDashboardKpis, getDriverLeaderboard, getComplianceStats };

@@ -7,6 +7,9 @@ import { logAudit } from '../../utils/audit.js';
 
 const DRIVER_SORT_FIELDS = ['createdAt', 'name', 'licenseNumber', 'licenseExpiryDate', 'safetyScore', 'status'];
 
+const LICENSE_ALERT_DAYS = 30;
+const LOW_SAFETY_SCORE_THRESHOLD = 60;
+
 const buildDriverFilters = (filters) => {
   const where = {};
   if (filters.status) where.status = filters.status;
@@ -16,6 +19,25 @@ const buildDriverFilters = (filters) => {
       { licenseNumber: { contains: filters.search, mode: 'insensitive' } },
     ];
   }
+
+  if (filters.compliance === 'expired') {
+    where.licenseExpiryDate = { lte: new Date() };
+  } else if (filters.compliance === 'expiring_soon') {
+    const now = new Date();
+    const threshold = new Date();
+    threshold.setDate(threshold.getDate() + LICENSE_ALERT_DAYS);
+    where.licenseExpiryDate = { gt: now, lte: threshold };
+  } else if (filters.compliance === 'valid') {
+    const threshold = new Date();
+    threshold.setDate(threshold.getDate() + LICENSE_ALERT_DAYS);
+    where.licenseExpiryDate = { gt: threshold };
+    where.status = { not: DRIVER_STATUS.SUSPENDED };
+  } else if (filters.compliance === 'suspended') {
+    where.status = DRIVER_STATUS.SUSPENDED;
+  } else if (filters.compliance === 'low_safety_score') {
+    where.safetyScore = { lt: LOW_SAFETY_SCORE_THRESHOLD };
+  }
+
   return where;
 };
 

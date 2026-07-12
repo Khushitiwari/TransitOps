@@ -1,5 +1,19 @@
 import { useAuthStore } from '../store/authStore.js';
 
+function decodeRoleFromToken(token) {
+  if (!token) return null;
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1]));
+    return payload.role ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function resolveRole(user, token) {
+  return user?.role ?? decodeRoleFromToken(token) ?? null;
+}
+
 /**
  * Frontend permission map — mirrors backend rbac() on mutating routes.
  * Every role can view every core section; write actions are role-specific.
@@ -18,7 +32,7 @@ export const ROLE_PERMISSIONS = {
     vehicles: ['view', 'create', 'edit', 'delete', 'upload-documents', 'delete-documents', 'view-cost-summary'],
     drivers: ['view', 'create', 'edit', 'delete', 'run-license-check'],
     trips: ['view'],
-    maintenance: ['view', 'create', 'edit'],
+    maintenance: ['view', 'create', 'edit', 'delete'],
     'fuel-expenses': ['view'],
     reports: ['view', 'export'],
     settings: ['view', 'edit'],
@@ -57,7 +71,12 @@ export const ROLE_PERMISSIONS = {
 export const DASHBOARD_CONFIG = {
   kpis: ['activeVehicles', 'availableVehicles', 'vehiclesInMaintenance', 'activeTrips', 'pendingTrips', 'driversOnDuty', 'fleetUtilization'],
   charts: ['fleetStatus', 'tripsOverview'],
+  complianceWidget: ['FLEET_MANAGER', 'SAFETY_OFFICER'],
 };
+
+export function canViewComplianceWidget(role) {
+  return DASHBOARD_CONFIG.complianceWidget.includes(role);
+}
 
 export function canAccess(role, section) {
   if (!role) return false;
@@ -84,22 +103,31 @@ export function getDashboardConfig() {
 }
 
 export function useCanAccess(section) {
-  const role = useAuthStore((s) => s.user?.role);
-  return canAccess(role, section);
+  const user = useAuthStore((s) => s.user);
+  const token = useAuthStore((s) => s.token);
+  return canAccess(resolveRole(user, token), section);
 }
 
 export function useCan(section, action) {
-  const role = useAuthStore((s) => s.user?.role);
-  return can(role, section, action);
+  const user = useAuthStore((s) => s.user);
+  const token = useAuthStore((s) => s.token);
+  return can(resolveRole(user, token), section, action);
 }
 
 export function useIsViewOnly(section) {
-  const role = useAuthStore((s) => s.user?.role);
-  return isViewOnly(role, section);
+  const user = useAuthStore((s) => s.user);
+  const token = useAuthStore((s) => s.token);
+  return isViewOnly(resolveRole(user, token), section);
 }
 
 export function useDashboardConfig() {
   return DASHBOARD_CONFIG;
+}
+
+export function useCanViewComplianceWidget() {
+  const user = useAuthStore((s) => s.user);
+  const token = useAuthStore((s) => s.token);
+  return canViewComplianceWidget(resolveRole(user, token));
 }
 
 /** Whether the role can load report data (backend rbac on /api/reports) */

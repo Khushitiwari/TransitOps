@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { USER_ROLES } from '../../utils/constants.js';
 import { createMaintenanceSchema,
+  updateMaintenanceSchema,
   maintenanceQuerySchema, } from './maintenance.validation.js';
 import asyncHandler from '../../utils/asyncHandler.js';
 import validate from '../../middlewares/validate.js';
@@ -12,6 +13,8 @@ const router = Router();
 
 router.use(authMiddleware);
 
+const fmOnly = rbac(USER_ROLES.FLEET_MANAGER);
+
 router.get(
   '/',
   validate(maintenanceQuerySchema, 'query'),
@@ -22,15 +25,28 @@ router.get('/:id', asyncHandler(maintenanceController.getMaintenanceLogById));
 
 router.post(
   '/',
-  rbac(USER_ROLES.FLEET_MANAGER),
+  fmOnly,
   validate(createMaintenanceSchema),
   asyncHandler(maintenanceController.createMaintenanceLog)
 );
 
 router.patch(
+  '/:id',
+  fmOnly,
+  validate(updateMaintenanceSchema),
+  asyncHandler(maintenanceController.updateMaintenanceLog)
+);
+
+router.patch(
   '/:id/close',
-  rbac(USER_ROLES.FLEET_MANAGER),
+  fmOnly,
   asyncHandler(maintenanceController.closeMaintenanceLog)
+);
+
+router.delete(
+  '/:id',
+  fmOnly,
+  asyncHandler(maintenanceController.deleteMaintenanceLog)
 );
 
 export default router;

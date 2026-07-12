@@ -14,6 +14,12 @@ const createMaintenanceSchema = z.object({
   startDate: z.coerce.date().optional(),
 });
 
+const updateMaintenanceSchema = z.object({
+  type: z.string().min(1).optional(),
+  description: z.string().min(1).optional(),
+  cost: z.number().min(0).optional(),
+});
+
 const maintenanceQuerySchema = z.object({
   vehicleId: z.string().uuid().optional(),
   status: maintenanceStatusEnum.optional(),
@@ -21,4 +27,4 @@ const maintenanceQuerySchema = z.object({
   limit: z.string().optional(),
 });
 
-export { createMaintenanceSchema, maintenanceQuerySchema };
+export { createMaintenanceSchema, updateMaintenanceSchema, maintenanceQuerySchema };

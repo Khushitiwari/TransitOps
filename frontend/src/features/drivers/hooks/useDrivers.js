@@ -17,7 +17,7 @@ export function useDrivers() {
   } = useTableControls({
     fetchFn: getDrivers,
     resultKey: 'drivers',
-    initialFilters: { status: '', search: '' },
+    initialFilters: { status: '', search: '', compliance: '' },
   });
 
   const addDriver = async (data) => {
@@ -53,6 +53,17 @@ export function useDrivers() {
     }
   };
 
+  const updateSafetyScore = async (id, data) => {
+    try {
+      await updateDriverStatus(id, data);
+      toast.success('Safety score updated');
+      refetch();
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+      throw err;
+    }
+  };
+
   const removeDriver = async (id) => {
     try {
       await deleteDriver(id);
@@ -66,6 +77,6 @@ export function useDrivers() {
 
   return {
     drivers, loading, refetching, filters, setFilters, sortBy, sortOrder, toggleSort,
-    addDriver, editDriver, changeStatus, removeDriver, refetch,
+    addDriver, editDriver, changeStatus, updateSafetyScore, removeDriver, refetch,
   };
 }

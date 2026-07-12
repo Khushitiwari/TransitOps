@@ -7,9 +7,19 @@ const createMaintenanceLog = async (req, res) => {
   sendSuccess(res, log, 'Maintenance log created', 201);
 };
 
+const updateMaintenanceLog = async (req, res) => {
+  const log = await maintenanceService.updateMaintenanceLog(req.params.id, req.body, req.user.id);
+  sendSuccess(res, log, 'Maintenance log updated');
+};
+
 const closeMaintenanceLog = async (req, res) => {
   const log = await maintenanceService.closeMaintenanceLog(req.params.id, req.user.id);
   sendSuccess(res, log, 'Maintenance log closed');
+};
+
+const deleteMaintenanceLog = async (req, res) => {
+  await maintenanceService.deleteMaintenanceLog(req.params.id, req.user.id);
+  sendSuccess(res, null, 'Maintenance log deleted');
 };
 
 const getMaintenanceLogs = async (req, res) => {
@@ -23,4 +33,11 @@ const getMaintenanceLogById = async (req, res) => {
   sendSuccess(res, log);
 };
 
-export { createMaintenanceLog, closeMaintenanceLog, getMaintenanceLogs, getMaintenanceLogById };
+export {
+  createMaintenanceLog,
+  updateMaintenanceLog,
+  closeMaintenanceLog,
+  deleteMaintenanceLog,
+  getMaintenanceLogs,
+  getMaintenanceLogById,
+};

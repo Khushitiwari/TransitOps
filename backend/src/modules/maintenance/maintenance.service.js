@@ -88,6 +88,62 @@ const closeMaintenanceLog = async (id, userId) => {
   });
 };
 
+const updateMaintenanceLog = async (id, data, userId) => {
+  return prisma.$transaction(async (tx) => {
+    const log = await tx.maintenanceLog.findUnique({
+      where: { id },
+      include: { vehicle: true },
+    });
+    if (!log) throw new ApiError(404, 'Maintenance log not found');
+    if (log.status === MAINTENANCE_STATUS.CLOSED) {
+      throw new ApiError(422, 'Cannot edit a closed maintenance log');
+    }
+
+    const updated = await tx.maintenanceLog.update({
+      where: { id },
+      data,
+      include: { vehicle: { select: { id: true, name: true, registrationNumber: true, status: true } } },
+    });
+
+    await logAudit(tx, {
+      userId,
+      action: 'UPDATE',
+      entityType: 'MaintenanceLog',
+      entityId: id,
+      details: data,
+    });
+
+    return updated;
+  });
+};
+
+const deleteMaintenanceLog = async (id, userId) => {
+  return prisma.$transaction(async (tx) => {
+    const log = await tx.maintenanceLog.findUnique({
+      where: { id },
+      include: { vehicle: true },
+    });
+    if (!log) throw new ApiError(404, 'Maintenance log not found');
+
+    if (log.status === MAINTENANCE_STATUS.ACTIVE && log.vehicle.status !== VEHICLE_STATUS.RETIRED) {
+      await tx.vehicle.update({
+        where: { id: log.vehicleId },
+        data: { status: VEHICLE_STATUS.AVAILABLE },
+      });
+    }
+
+    await tx.maintenanceLog.delete({ where: { id } });
+
+    await logAudit(tx, {
+      userId,
+      action: 'DELETE',
+      entityType: 'MaintenanceLog',
+      entityId: id,
+      details: { vehicleId: log.vehicleId, type: log.type, status: log.status },
+    });
+  });
+};
+
 const getMaintenanceLogs = async (filters, pagination) => {
   const where = {};
   if (filters.vehicleId) where.vehicleId = filters.vehicleId;
@@ -118,4 +174,4 @@ const getMaintenanceLogById = async (id) => {
   return log;
 };
 
-export { createMaintenanceLog, closeMaintenanceLog, getMaintenanceLogs, getMaintenanceLogById };
+export { createMaintenanceLog, updateMaintenanceLog, closeMaintenanceLog, deleteMaintenanceLog, getMaintenanceLogs, getMaintenanceLogById };
