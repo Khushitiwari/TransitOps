@@ -2,7 +2,6 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { AnimatePresence } from 'framer-motion';
 import ProtectedRoute from './components/layout/ProtectedRoute.jsx';
-import RoleRoute from './components/layout/RoleRoute.jsx';
 import AppLayout from './components/layout/AppLayout.jsx';
 import LoginPage from './features/auth/LoginPage.jsx';
 import RegisterPage from './features/auth/RegisterPage.jsx';
@@ -35,14 +34,14 @@ export default function App() {
           <Route path={ROUTES.REGISTER} element={<PublicRoute><RegisterPage /></PublicRoute>} />
           <Route element={<ProtectedRoute />}>
             <Route path="/app" element={<AppLayout />}>
-              <Route index element={<RoleRoute section="dashboard"><DashboardPage /></RoleRoute>} />
-              <Route path="profile" element={<RoleRoute section="profile"><ProfilePage /></RoleRoute>} />
-              <Route path="vehicles" element={<RoleRoute section="vehicles"><VehiclesPage /></RoleRoute>} />
-              <Route path="drivers" element={<RoleRoute section="drivers"><DriversPage /></RoleRoute>} />
-              <Route path="trips" element={<RoleRoute section="trips"><TripsPage /></RoleRoute>} />
-              <Route path="maintenance" element={<RoleRoute section="maintenance"><MaintenancePage /></RoleRoute>} />
-              <Route path="reports" element={<RoleRoute section="reports"><ReportsPage /></RoleRoute>} />
-              <Route path="fuel-expenses" element={<RoleRoute section="fuel-expenses"><FuelExpensesPage /></RoleRoute>} />
+              <Route index element={<DashboardPage />} />
+              <Route path="profile" element={<ProfilePage />} />
+              <Route path="vehicles" element={<VehiclesPage />} />
+              <Route path="drivers" element={<DriversPage />} />
+              <Route path="trips" element={<TripsPage />} />
+              <Route path="maintenance" element={<MaintenancePage />} />
+              <Route path="reports" element={<ReportsPage />} />
+              <Route path="fuel-expenses" element={<FuelExpensesPage />} />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to={ROUTES.LANDING} replace />} />

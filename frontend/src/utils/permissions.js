@@ -1,82 +1,83 @@
 import { useAuthStore } from '../store/authStore.js';
-import { NAV_ITEMS } from './constants.js';
 
 /**
  * Frontend permission map — mirrors backend rbac() on mutating routes.
- * GET list/detail routes are auth-only (no rbac); page nav is intentionally narrower
- * so roles only see sections relevant to their workflow (e.g. Driver has no Vehicles page).
+ * Every role can view every core section; write actions are role-specific.
+ * GET routes are auth-only (broad read); POST/PATCH/DELETE use rbac() per route.
  */
+export const WRITE_ACTIONS = [
+  'create', 'edit', 'delete', 'dispatch', 'complete', 'cancel', 'close',
+  'export', 'edit-status', 'edit-safety-score', 'run-license-check',
+  'upload-documents', 'delete-documents',
+];
+
 export const ROLE_PERMISSIONS = {
   FLEET_MANAGER: {
-    nav: ['dashboard', 'vehicles', 'drivers', 'trips', 'maintenance', 'fuel-expenses', 'reports'],
-    actions: {
-      vehicles: ['create', 'edit', 'delete', 'view', 'view-cost-summary', 'upload-documents', 'delete-documents'],
-      drivers: ['create', 'edit', 'delete', 'view', 'run-license-check'],
-      trips: ['create', 'dispatch', 'complete', 'cancel', 'view'],
-      maintenance: ['create', 'close', 'view'],
-      'fuel-expenses': ['create', 'edit', 'delete', 'view'],
-      reports: ['view', 'export'],
-    },
-    dashboard: {
-      kpis: ['activeVehicles', 'availableVehicles', 'vehiclesInMaintenance', 'activeTrips', 'pendingTrips', 'driversOnDuty', 'fleetUtilization'],
-      charts: ['fleetStatus', 'tripsOverview'],
-    },
+    dashboard: ['view'],
+    vehicles: ['view', 'create', 'edit', 'delete', 'upload-documents', 'delete-documents', 'view-cost-summary'],
+    drivers: ['view', 'create', 'edit', 'delete', 'run-license-check'],
+    trips: ['view'],
+    maintenance: ['view', 'create', 'close'],
+    'fuel-expenses': ['view'],
+    reports: ['view', 'export'],
   },
   DRIVER: {
-    nav: ['dashboard', 'trips'],
-    actions: {
-      trips: ['create', 'dispatch', 'complete', 'cancel', 'view'],
-    },
-    dashboard: {
-      kpis: ['activeTrips', 'pendingTrips', 'fleetUtilization'],
-      charts: ['tripsOverview'],
-    },
+    dashboard: ['view'],
+    vehicles: ['view'],
+    drivers: ['view'],
+    trips: ['view', 'create', 'dispatch', 'complete', 'cancel'],
+    maintenance: ['view'],
+    'fuel-expenses': ['view'],
+    reports: ['view'],
   },
   SAFETY_OFFICER: {
-    nav: ['dashboard', 'drivers'],
-    actions: {
-      drivers: ['edit-status', 'view', 'run-license-check'],
-    },
-    dashboard: {
-      kpis: ['driversOnDuty', 'activeTrips', 'availableVehicles'],
-      charts: ['tripsOverview', 'fleetStatus'],
-    },
+    dashboard: ['view'],
+    vehicles: ['view'],
+    drivers: ['view', 'edit-status', 'edit-safety-score', 'run-license-check'],
+    trips: ['view'],
+    maintenance: ['view'],
+    'fuel-expenses': ['view'],
+    reports: ['view'],
   },
   FINANCIAL_ANALYST: {
-    nav: ['dashboard', 'fuel-expenses', 'reports'],
-    actions: {
-      'fuel-expenses': ['create', 'edit', 'delete', 'view'],
-      reports: ['view', 'export'],
-      vehicles: ['view-cost-summary'],
-    },
-    dashboard: {
-      // Full fleet KPIs — operational context for cost analysis and reporting
-      kpis: ['activeVehicles', 'availableVehicles', 'vehiclesInMaintenance', 'activeTrips', 'pendingTrips', 'driversOnDuty', 'fleetUtilization'],
-      charts: ['fleetStatus', 'tripsOverview'],
-    },
+    dashboard: ['view'],
+    vehicles: ['view', 'view-cost-summary'],
+    drivers: ['view'],
+    trips: ['view'],
+    maintenance: ['view'],
+    'fuel-expenses': ['view', 'create', 'edit', 'delete'],
+    reports: ['view', 'export'],
   },
+};
+
+/** Shared dashboard widgets — all roles can view the dashboard page */
+export const DASHBOARD_CONFIG = {
+  kpis: ['activeVehicles', 'availableVehicles', 'vehiclesInMaintenance', 'activeTrips', 'pendingTrips', 'driversOnDuty', 'fleetUtilization'],
+  charts: ['fleetStatus', 'tripsOverview'],
 };
 
 export function canAccess(role, section) {
   if (!role) return false;
   if (section === 'profile') return true;
-  const perms = ROLE_PERMISSIONS[role];
-  return perms?.nav?.includes(section) ?? false;
+  return Object.prototype.hasOwnProperty.call(ROLE_PERMISSIONS[role] ?? {}, section);
 }
 
 export function can(role, section, action) {
-  if (!role) return false;
-  const actions = ROLE_PERMISSIONS[role]?.actions?.[section];
+  const actions = ROLE_PERMISSIONS[role]?.[section];
   return actions?.includes(action) ?? false;
 }
 
-export function getDashboardConfig(role) {
-  return ROLE_PERMISSIONS[role]?.dashboard ?? { kpis: [], charts: [] };
+export function canWrite(role, section) {
+  const actions = ROLE_PERMISSIONS[role]?.[section] ?? [];
+  return actions.some((a) => WRITE_ACTIONS.includes(a));
 }
 
-export function useVisibleNavItems() {
-  const role = useAuthStore((s) => s.user?.role);
-  return NAV_ITEMS.filter((item) => canAccess(role, item.section));
+export function isViewOnly(role, section) {
+  return can(role, section, 'view') && !canWrite(role, section);
+}
+
+export function getDashboardConfig() {
+  return DASHBOARD_CONFIG;
 }
 
 export function useCanAccess(section) {
@@ -89,7 +90,17 @@ export function useCan(section, action) {
   return can(role, section, action);
 }
 
-export function useDashboardConfig() {
+export function useIsViewOnly(section) {
   const role = useAuthStore((s) => s.user?.role);
-  return getDashboardConfig(role);
+  return isViewOnly(role, section);
+}
+
+export function useDashboardConfig() {
+  return DASHBOARD_CONFIG;
+}
+
+/** Whether the role can load report data (backend rbac on /api/reports) */
+export function useCanFetchReports() {
+  const role = useAuthStore((s) => s.user?.role);
+  return role === 'FLEET_MANAGER' || role === 'FINANCIAL_ANALYST';
 }

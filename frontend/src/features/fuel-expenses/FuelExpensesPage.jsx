@@ -13,12 +13,13 @@ import { SkeletonTable } from '../../components/ui/Skeleton.jsx';
 import CostSummaryWidget from './components/CostSummaryWidget.jsx';
 import { useFuelExpenses } from './hooks/useFuelExpenses.js';
 import { EXPENSE_TYPE } from '../../utils/constants.js';
-import { useCan } from '../../utils/permissions.js';
+import { useCan, useIsViewOnly } from '../../utils/permissions.js';
 import { formatCurrency, formatDate } from '../../utils/format.js';
 import { getErrorMessage } from '../../api/client.js';
 import toast from 'react-hot-toast';
 import { Fuel } from 'lucide-react';
 import { text } from '../../utils/theme.js';
+import { ViewOnlyBadge } from '../../components/layout/PageHeader.jsx';
 
 const fuelSchema = z.object({
   vehicleId: z.string().min(1),
@@ -61,6 +62,8 @@ function EntryModal({ open, onClose, title, schema, fields, onSubmit, loading })
 
 export default function FuelExpensesPage() {
   const canCreate = useCan('fuel-expenses', 'create');
+  const canViewCost = useCan('vehicles', 'view-cost-summary');
+  const viewOnly = useIsViewOnly('fuel-expenses');
   const { fuelLogs, expenses, vehicles, costSummary, loading, selectedVehicle, setSelectedVehicle, addFuel, addExpense } = useFuelExpenses();
   const [tab, setTab] = useState('fuel');
   const [modal, setModal] = useState(null);
@@ -75,9 +78,14 @@ export default function FuelExpensesPage() {
 
   return (
     <div>
-      <h2 className={`mb-6 text-2xl font-bold ${text.primary}`}>Fuel & Expenses</h2>
+      <div className="mb-6 flex flex-wrap items-center gap-2">
+        <h2 className={`text-2xl font-bold ${text.primary}`}>Fuel & Expenses</h2>
+        {viewOnly && <ViewOnlyBadge />}
+      </div>
 
-      <CostSummaryWidget vehicles={vehicles} selectedVehicle={selectedVehicle} onSelect={setSelectedVehicle} summary={costSummary} />
+      {canViewCost && (
+        <CostSummaryWidget vehicles={vehicles} selectedVehicle={selectedVehicle} onSelect={setSelectedVehicle} summary={costSummary} />
+      )}
 
       <Tabs tabs={[{ id: 'fuel', label: 'Fuel Logs' }, { id: 'expenses', label: 'Expenses' }]} active={tab} onChange={setTab} />
 

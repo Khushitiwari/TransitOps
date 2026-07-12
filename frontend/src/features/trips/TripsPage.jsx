@@ -11,7 +11,7 @@ import TripFilters from './components/TripFilters.jsx';
 import NewTripModal from './components/NewTripModal.jsx';
 import CompleteTripModal from './components/CompleteTripModal.jsx';
 import { useTrips } from './hooks/useTrips.js';
-import { useCan } from '../../utils/permissions.js';
+import { useCan, useIsViewOnly } from '../../utils/permissions.js';
 import { getErrorMessage } from '../../api/client.js';
 import toast from 'react-hot-toast';
 
@@ -20,6 +20,7 @@ export default function TripsPage() {
   const canDispatch = useCan('trips', 'dispatch');
   const canComplete = useCan('trips', 'complete');
   const canCancel = useCan('trips', 'cancel');
+  const viewOnly = useIsViewOnly('trips');
 
   const {
     trips, loading, filters, setFilters, sortBy, sortOrder, toggleSort,
@@ -83,7 +84,7 @@ export default function TripsPage() {
 
   return (
     <div>
-      <PageHeader title="Trip Management" subtitle="Create, dispatch, and track trips" actionLabel={canCreate ? 'New Trip' : undefined} onAction={canCreate ? () => setNewOpen(true) : undefined} />
+      <PageHeader title="Trip Management" subtitle="Create, dispatch, and track trips" viewOnly={viewOnly} actionLabel={canCreate ? 'New Trip' : undefined} onAction={canCreate ? () => setNewOpen(true) : undefined} />
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <TripFilters filters={filters} onChange={setFilters} />

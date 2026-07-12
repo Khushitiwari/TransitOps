@@ -9,9 +9,10 @@ import {
 import { getErrorMessage } from '../../api/client.js';
 import toast from 'react-hot-toast';
 import { formatCurrency } from '../../utils/format.js';
-import { useCan } from '../../utils/permissions.js';
+import { useCan, useIsViewOnly, useCanFetchReports } from '../../utils/permissions.js';
 import { useChartTheme } from '../../hooks/useChartTheme.js';
 import { text } from '../../utils/theme.js';
+import { ViewOnlyBadge } from '../../components/layout/PageHeader.jsx';
 
 function ExportButtons({ type, onExport, canExport }) {
   if (!canExport) return null;
@@ -25,8 +26,9 @@ function ExportButtons({ type, onExport, canExport }) {
 
 export default function ReportsPage() {
   const chart = useChartTheme();
-  const canView = useCan('reports', 'view');
   const canExport = useCan('reports', 'export');
+  const canFetchReports = useCanFetchReports();
+  const viewOnly = useIsViewOnly('reports');
   const [fuelData, setFuelData] = useState([]);
   const [utilData, setUtilData] = useState(null);
   const [costData, setCostData] = useState([]);
@@ -34,7 +36,10 @@ export default function ReportsPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!canView) return;
+    if (!canFetchReports) {
+      setLoading(false);
+      return;
+    }
     Promise.all([
       getFuelEfficiencyReport(),
       getUtilizationReport(),
@@ -49,7 +54,7 @@ export default function ReportsPage() {
       })
       .catch((err) => toast.error(getErrorMessage(err)))
       .finally(() => setLoading(false));
-  }, [canView]);
+  }, [canFetchReports]);
 
   const handleExport = async (format, type) => {
     try {
@@ -61,18 +66,26 @@ export default function ReportsPage() {
     }
   };
 
-  if (!canView) {
-    return <p className={text.muted}>You don't have permission to view reports.</p>;
-  }
-
   if (loading) return <SkeletonCards count={2} />;
 
   const tick = { fontSize: 11, fill: chart.text };
 
   return (
     <div className="space-y-6">
-      <h2 className={`text-2xl font-bold ${text.primary}`}>Reports & Analytics</h2>
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className={`text-2xl font-bold ${text.primary}`}>Reports & Analytics</h2>
+        {viewOnly && <ViewOnlyBadge />}
+      </div>
 
+      {!canFetchReports ? (
+        <Card className="!p-6">
+          <p className={`text-sm ${text.muted}`}>
+            Detailed reports and exports are available to Fleet Managers and Financial Analysts.
+            You can browse other sections for operational data.
+          </p>
+        </Card>
+      ) : (
+        <>
       <Card>
         <div className="mb-4 flex items-center justify-between">
           <h3 className={`font-semibold ${text.secondary}`}>Fuel Efficiency (km/L)</h3>
@@ -140,6 +153,8 @@ export default function ReportsPage() {
           </BarChart>
         </ResponsiveContainer>
       </Card>
+        </>
+      )}
     </div>
   );
 }

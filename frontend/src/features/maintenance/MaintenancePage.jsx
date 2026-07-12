@@ -9,7 +9,7 @@ import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
 import { SkeletonTable } from '../../components/ui/Skeleton.jsx';
 import MaintenanceFormModal from './components/MaintenanceFormModal.jsx';
 import { useMaintenance } from './hooks/useMaintenance.js';
-import { useCan } from '../../utils/permissions.js';
+import { useCan, useIsViewOnly } from '../../utils/permissions.js';
 import { formatCurrency, formatDate } from '../../utils/format.js';
 import { getErrorMessage } from '../../api/client.js';
 import toast from 'react-hot-toast';
@@ -27,6 +27,7 @@ const columns = [
 export default function MaintenancePage() {
   const canCreate = useCan('maintenance', 'create');
   const canClose = useCan('maintenance', 'close');
+  const viewOnly = useIsViewOnly('maintenance');
   const { logs, vehicles, loading, createLog, closeLog } = useMaintenance();
   const [formOpen, setFormOpen] = useState(false);
   const [closeTarget, setCloseTarget] = useState(null);
@@ -46,7 +47,7 @@ export default function MaintenancePage() {
 
   return (
     <div>
-      <PageHeader title="Maintenance" subtitle="Track vehicle service records" actionLabel={canCreate ? 'New Record' : undefined} onAction={canCreate ? () => setFormOpen(true) : undefined} />
+      <PageHeader title="Maintenance" subtitle="Track vehicle service records" viewOnly={viewOnly} actionLabel={canCreate ? 'New Record' : undefined} onAction={canCreate ? () => setFormOpen(true) : undefined} />
 
       {loading ? <SkeletonTable /> : logs.length === 0 ? (
         <EmptyState icon={Wrench} title="No maintenance records" message="Create a record when a vehicle needs service." actionLabel={canCreate ? 'New Record' : undefined} onAction={canCreate ? () => setFormOpen(true) : undefined} />
