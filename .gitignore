@@ -26,3 +26,5 @@ frontend/dist
 # Prisma
 /generated/prisma
 backend/uploads
+
+docs
