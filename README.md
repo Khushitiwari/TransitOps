@@ -280,6 +280,7 @@ Detailed route tables: [backend/README.md](./backend/README.md)
 
 ## Further reading
 
+- **[Architecture & codebase guide](./docs/ARCHITECTURE.md)** — how/what/why for every major system, Prisma setup, RBAC, and business logic
 - [Backend setup & API reference](./backend/README.md)
 - [Frontend structure & page checklist](./frontend/README.md)
 
